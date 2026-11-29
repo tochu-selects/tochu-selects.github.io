@@ -675,6 +675,38 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
+<script>
+/* one-time import from the old Claude version: open the site with #import */
+(function(){
+  function panel(){
+    if(document.getElementById('impP'))return;
+    const p=document.createElement('div');p.id='impP';
+    p.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;max-width:520px;margin:0 auto;background:#F5F0E5;border:2px solid #52634A;border-radius:18px;padding:16px;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);font-size:15px';
+    p.innerHTML='<b style="font-size:17px">匯入舊網站的資料</b><p style="margin:6px 0 10px">先在上面用 Google 登入，再選從舊網站匯出的 <b>tochu-匯出.json</b>。</p><input type="file" id="impF" accept=".json,application/json" style="font-size:15px"><p id="impS" style="margin:10px 0 0;color:#5E6857"></p><button type="button" id="impX" style="margin-top:10px;min-height:40px;padding:6px 14px;border-radius:12px;border:1.5px solid #D9CFBB;background:#fff">關閉</button>';
+    document.body.appendChild(p);
+    const S=t=>document.getElementById('impS').textContent=t;
+    document.getElementById('impX').onclick=()=>{p.remove();history.replaceState(null,'',location.pathname);};
+    document.getElementById('impF').onchange=async e=>{
+      const f=e.target.files[0];if(!f)return;
+      const FB=window.FB;if(!FB){S('網站還沒準備好，等幾秒再選一次。');return;}
+      let d;try{d=JSON.parse(await f.text());}catch(err){S('這個檔案讀不懂，確認是舊網站匯出的 json。');return;}
+      const strip=o=>{const x=Object.assign({},o);delete x.id;return x;};
+      try{
+        for(const t of d.trips||[]){const x=strip(t);if(!x.buyer)x.buyer='佳文';await FB.setDoc(FB.doc(FB.fs,'trips',t.id),x);}
+        let n=0;const items=d.items||[];
+        for(const i of items){const x=strip(i);
+          if(x.img&&/^data:image\//.test(x.img)){const fid='m_'+i.id;await FB.setDoc(FB.doc(FB.fs,'files',fid),{data:x.img,ts:Date.now()});x.img=fid;}
+          await FB.setDoc(FB.doc(FB.fs,'items',i.id),x);n++;S('搬移中… '+n+' / '+items.length);}
+        for(const r of d.fund||[])await FB.setDoc(FB.doc(FB.fs,'fund',r.id),strip(r));
+        S('完成！搬了 '+(d.trips||[]).length+' 趟旅行、'+n+' 件商品。可以按「關閉」了。');
+      }catch(err){S('搬到一半失敗了：'+(err&&err.code||err&&err.message||err)+'。請確認已經用 Google 登入，再選一次檔案（重選不會重複）。');}
+    };
+  }
+  const chk=()=>{if(location.hash==='#import')panel();};
+  window.addEventListener('hashchange',chk);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',chk);else chk();
+})();
+</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
