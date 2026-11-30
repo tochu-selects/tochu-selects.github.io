@@ -12,5 +12,6 @@ export const FIREBASE_CONFIG = {
 // 真正擋人的是 Firebase 的安全規則（firestore.rules），要一起改。
 export const MEMBERS = {
   "ce2d29ce75cd7ffc5dc32d0326c18f02ec82339e0f2a5956423db64865dd7f2e": "佳文",
-  "6c1c38ba1e85790277cd59e8ca517dc1a77f49cd3880c227979e6987dc00e61d": "瑀恩"
+  "6c1c38ba1e85790277cd59e8ca517dc1a77f49cd3880c227979e6987dc00e61d": "瑀恩",
+  "1de1f1a1758df753af9248e57b8cd62741952f65ecb8e0ec552ea533a9f12546": "佳文"
 };
