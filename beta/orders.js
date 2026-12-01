@@ -208,7 +208,7 @@ function calc(t){
   const its=S.items.filter(i=>(i.trip||'')===t.id),gs=groups(t.id);
   let goods=0,miss=0,unsold=0;
   its.forEach(i=>{const b=bought(i);if(b>0){const c=Math.round(num(i.yen)*num(i.rate));if(c>0)goods+=c*b;else miss++;}unsold+=Math.max(0,b-T.ordQ(i));});
-  const rev=gs.reduce((a,x)=>a+x.paid-x.refunded,0),ordered=gs.reduce((a,x)=>a+x.total,0),pend=gs.reduce((a,x)=>a+x.pend,0),owe=gs.reduce((a,x)=>a+x.owe,0);
+  const rev=gs.reduce((a,x)=>a+x.paid-x.refunded-x.pend,0),ordered=gs.reduce((a,x)=>a+x.total,0),pend=gs.reduce((a,x)=>a+x.pend,0),owe=gs.reduce((a,x)=>a+x.owe,0);
   const cs=(S.costs||[]).filter(c=>c.trip===t.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.ts||0)-(a.ts||0)),other=cs.reduce((a,c)=>a+num(c.amount),0);
   const profit=rev-goods-other,fp=num(t.fundPct),hp=num(t.help);
   const toFund=profit>0?Math.round(profit*fp/100):0,dist=profit-toFund;
@@ -225,7 +225,7 @@ function renderSettle(){
   const c=calc(t);
   $('cnt').textContent=money(c.profit);$('statLbl').textContent='這趟利潤';
   const kv=(a,b,v,cls)=>'<div'+(cls?' class="'+cls+'"':'')+'><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><b'+(v<0?' class="neg"':'')+'>'+money(v)+'</b></div>';
-  let h='<div class="kv">'+kv('商品營收','客人已付款的錢，扣掉已退款',c.rev)+kv('商品成本','買到的數量 × 日幣 × 買的那天匯率',-c.goods)+kv('其他費用','包材、平台費…（下面的清單）',-c.other)+kv('利潤','',c.profit,'big')+'</div>';
+  let h='<div class="kv">'+kv('商品營收','客人已付款的錢，扣掉退款（含還沒退的）',c.rev)+kv('商品成本','買到的數量 × 日幣 × 買的那天匯率',-c.goods)+kv('其他費用','包材、平台費…（下面的清單）',-c.other)+kv('利潤','',c.profit,'big')+'</div>';
   const notes=[];
   if(c.owe>0)notes.push('還有 <b>NT$'+fmt(c.owe)+'</b> 沒收到（還沒付款的客人），收到後利潤會變多。');
   if(c.pend>0)notes.push('還要退客人 <b>NT$'+fmt(c.pend)+'</b>，退完記得在客人的訂單填「已退款」。');
