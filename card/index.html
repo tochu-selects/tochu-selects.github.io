@@ -54,6 +54,30 @@ input[type=range]{width:100%;accent-color:var(--moss);height:32px}
 .out{margin-top:14px;display:none}
 .out.on{display:block}
 .out img{width:100%;border-radius:12px;display:block}
+.mode{max-width:440px;margin:0 0 16px}
+select{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:#FDFBF6}
+.lnk{border:0;background:none;color:var(--moss);text-decoration:underline;font-size:14px;min-height:36px;padding:0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--moss);border-color:var(--moss);color:#F5F0E5}
+.blist{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:auto 76px minmax(0,1fr);gap:10px;align-items:start;padding:10px;border:1.5px solid var(--line);border-radius:14px;background:#FDFBF6}
+.brow.off{opacity:.5}
+.brow>input{width:24px;height:24px;accent-color:var(--moss);margin:26px 0 0}
+.brow .th{width:76px;height:76px;border-radius:10px;object-fit:cover;background:#EAE2D0;display:block}
+.brow .meta{font-size:13px;color:var(--mute);margin-bottom:5px}
+.brow .meta b{font:700 14px "DM Sans",sans-serif;color:var(--moss);margin-right:6px}
+.brow .ins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.brow .ins input{width:100%;min-height:42px;font-size:16px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff}
+.brow .ins .wide{grid-column:1/-1}
+.brow .pr{font-size:13px;color:var(--mute);margin-top:5px}
+.bar{height:8px;background:#EFE8D8;border-radius:9px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--moss);width:0;transition:width .2s}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:12px}
+.results figure{margin:0}
+.results img{width:100%;border-radius:10px;display:block;box-shadow:0 8px 18px -12px rgba(47,58,43,.6)}
+.results figcaption{font-size:13px;display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:4px}
+.results figcaption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#F5F0E5;padding:9px 18px;border-radius:99px;font-size:15px;z-index:20;transition:opacity .25s;opacity:0;pointer-events:none}
 </style>
 </head>
@@ -61,6 +85,8 @@ input[type=range]{width:100%;accent-color:var(--moss);height:32px}
 <div class="wrap">
   <h1>商品圖產生器</h1>
   <p class="sub">放照片、填品名和價格，選一種 tochu.selects 的版型。照片可以在預覽上拖曳移動。</p>
+  <div class="seg mode" id="mode"><button type="button" data-v="one" aria-pressed="true">單張</button><button type="button" data-v="batch" aria-pressed="false">從代購清單批次做</button></div>
+  <div id="oneView">
   <div class="grid">
     <div class="stage">
       <canvas id="cv" width="1080" height="1350" aria-label="商品圖預覽"></canvas>
@@ -79,7 +105,7 @@ input[type=range]{width:100%;accent-color:var(--moss);height:32px}
         <div class="seg" id="fit"><button type="button" data-v="cover" aria-pressed="true">裁切填滿</button><button type="button" data-v="contain" aria-pressed="false">完整顯示（白底）</button></div>
         <label class="field"><span>放大</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
         <div class="field"><span>尺寸</span></div>
-        <div class="seg" id="size"><button type="button" data-v="45" aria-pressed="true">4:5 貼文</button><button type="button" data-v="11" aria-pressed="false">1:1 方形</button></div>
+        <div class="seg" id="size"><button type="button" data-v="45" aria-pressed="true">4:5 貼文</button><button type="button" data-v="11" aria-pressed="false">1:1 方形</button><button type="button" data-v="916" aria-pressed="false">9:16 限動</button></div>
       </div>
       <div class="panel">
         <h2>文字</h2>
@@ -108,9 +134,52 @@ input[type=range]{width:100%;accent-color:var(--moss);height:32px}
       </div>
       <div class="btns">
         <button type="button" class="btn pri" id="save">存成圖片</button>
+        <button type="button" class="btn" id="backB" hidden>放回批次</button>
         <button type="button" class="btn" id="reset">清空換下一件</button>
       </div>
       <div class="out" id="out"><p class="hint">手機：長按下面這張圖，選「加入照片」就能存到相簿。</p><img id="outImg" alt="完成的商品圖"></div>
+    </div>
+  </div>
+  </div>
+  <div id="batchView" hidden>
+    <div class="panel" id="bAuth">
+      <h2>代購清單</h2>
+      <p class="hint" id="bAuthMsg" style="margin:0">用代購清單網站同一個 Google 帳號登入，就能讀到清單裡的商品。</p>
+      <div class="btns" style="margin-top:10px"><button type="button" class="btn pri" id="bLogin" hidden>用 Google 登入</button></div>
+    </div>
+    <div id="bMain" hidden style="margin-top:14px">
+      <div class="grid">
+        <div>
+          <div class="panel">
+            <h2>選商品</h2>
+            <label class="field"><span>哪一趟</span><select id="bTrip"></select></label>
+            <div class="chips" id="bSt"><button type="button" data-v="idea" aria-pressed="true">口袋名單</button><button type="button" data-v="buy" aria-pressed="true">已接單</button><button type="button" data-v="done" aria-pressed="false">已買到</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="hint" id="bCount" style="margin:0"></span><span><button type="button" class="lnk" id="bAll">全選</button><button type="button" class="lnk" id="bNone">全不選</button></span></div>
+            <p class="hint" style="margin:4px 0 12px">品名、日幣、補充改完會直接存回代購清單。售價照計價方式自動算；要特價就填「自訂售價」（只用在這次的圖，不會存回清單）。</p>
+            <div class="blist" id="bList"></div>
+          </div>
+        </div>
+        <div class="stage">
+          <div class="panel">
+            <h2>樣式（全部套用）</h2>
+            <div class="seg" id="bLayout"><button type="button" data-v="tag">吊牌</button><button type="button" data-v="ticket">車票</button><button type="button" data-v="polaroid">拍立得</button></div>
+            <div class="seg" id="bSize"><button type="button" data-v="45">4:5 貼文</button><button type="button" data-v="11">1:1 方形</button><button type="button" data-v="916">9:16 限動</button></div>
+            <label class="field"><span>上方標籤</span><input type="text" id="bTag" maxlength="20" placeholder="例如 12月 沖繩"></label>
+            <div class="field" style="margin-bottom:4px"><span>圖片來源標示（文字用店名，例如「圖片來源：Mont-Bell 官網」）</span></div>
+            <div class="seg" id="bSrc"><button type="button" data-v="white">白底圖才標</button><button type="button" data-v="all">全部標</button><button type="button" data-v="none">不標</button></div>
+            <p class="hint" style="margin-top:-4px">白底的官網圖會自動用「完整顯示」。浮水印照單張模式的設定（現在<span id="bWm"></span>）。</p>
+            <div class="btns"><button type="button" class="btn pri" id="bGo">產生圖片</button></div>
+            <div id="bProg" hidden><div class="bar"><i id="bBar"></i></div><p class="hint" id="bProgT"></p></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="bOut" hidden style="margin-top:14px">
+        <h2 id="bOutH"></h2>
+        <p class="hint" id="bWarn" hidden style="margin:0 0 8px;color:var(--deep,#B8603A)"></p>
+        <div class="btns" style="margin-top:0"><button type="button" class="btn pri" id="bZip">全部下載（zip）</button><button type="button" class="btn" id="bShare" hidden>存到手機相簿</button></div>
+        <p class="hint">手機也可以長按單張圖存起來。想調整某一張的照片位置或文字，按「微調」會帶到單張模式，改好按「放回批次」。</p>
+        <div class="results" id="bRes"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -137,7 +206,9 @@ function wrapText(t,maxW,maxLines){
   if(out.length===maxLines&&[...out.join('')].length<[...t].length){let l=out[maxLines-1];while(l&&ctx.measureText(l+'…').width>maxW)l=l.slice(0,-1);out[maxLines-1]=l+'…';}
   return out;
 }
-const v=k=>$(k).value.trim();
+let OV=null;
+const v=k=>(OV&&OV[k]!=null?String(OV[k]):$(k).value).trim();
+const on=k=>OV&&OV[k]!=null?!!OV[k]:$(k).checked;
 const ZEN=(w,s)=>w+' '+s+'px "Zen Maru Gothic",sans-serif', DM=(w,s)=>w+' '+s+'px "DM Sans",sans-serif';
 function dots(col,step){ctx.fillStyle=col;for(let y=20;y<cv.height;y+=step)for(let x=(y/step%2)*step/2+step/2;x<cv.width;x+=step){ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill();}}
 function wordmark(x,y,fs,a,b){ctx.textAlign='left';ctx.font=DM(700,fs);ctx.fillStyle=a;ctx.fillText('tochu',x,y);const w=ctx.measureText('tochu').width;ctx.fillStyle=b;ctx.fillText('.selects',x+w,y);return w+ctx.measureText('.selects').width;}
@@ -151,10 +222,10 @@ function photo(x,y,w,h,r,credit){
     const mx=Math.abs(dw-w)/2,my=Math.abs(dh-h)/2;S.ox=Math.max(-mx,Math.min(mx,S.ox));S.oy=Math.max(-my,Math.min(my,S.oy));
     ctx.drawImage(im,x+(w-dw)/2+S.ox,y+(h-dh)/2+S.oy,dw,dh);
   }else{ctx.fillStyle='#EAE2D0';ctx.fillRect(x,y,w,h);ctx.fillStyle='rgba(82,99,74,.55)';ctx.font=ZEN(500,Math.min(36,w/16));ctx.textAlign='center';ctx.fillText('在右邊選一張商品照片',x+w/2,y+h/2);ctx.textAlign='left';}
-  if($('wmOn').checked&&v('wm')){const t=v('wm');ctx.save();ctx.globalAlpha=+$('wmA').value*(S.fit==='contain'?0.8:1);ctx.fillStyle=S.fit==='contain'?C.moss:'#fff';ctx.font=DM(700,34);
+  if(on('wmOn')&&v('wm')){const t=v('wm');ctx.save();ctx.globalAlpha=+$('wmA').value*(S.fit==='contain'?0.8:1);ctx.fillStyle=S.fit==='contain'?C.moss:'#fff';ctx.font=DM(700,34);
     ctx.translate(x+w/2,y+h/2);ctx.rotate(-0.42);const sw=ctx.measureText(t).width+150;
     for(let yy=-h;yy<h;yy+=150)for(let xx=-w-((yy/150)%2?sw/2:0);xx<w;xx+=sw)ctx.fillText(t,xx,yy);ctx.restore();}
-  if($('srcOn').checked&&v('src')){const t=v('src');ctx.font=ZEN(500,24);const cw=ctx.measureText(t).width+32;const top=credit==='tr';
+  if(on('srcOn')&&v('src')){const t=v('src');ctx.font=ZEN(500,24);const cw=ctx.measureText(t).width+32;const top=credit==='tr';
     const cx=x+w-cw-18,cy=top?y+18:y+h-54;rr(cx,cy,cw,38,19);ctx.fillStyle='rgba(47,58,43,.55)';ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,cx+16,cy+27);}
   ctx.restore();
 }
@@ -232,7 +303,11 @@ L.polaroid=(W,H,sq)=>{const P=54;
   ctx.setLineDash([8,8]);ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(0,0,r-12,0,7);ctx.stroke();ctx.setLineDash([]);
   priceStack(0,6,r*1.5,sq?64:76,'rgba(255,255,255,.85)','#fff');ctx.restore();
 };
-function draw(){const W=1080,H=S.size==='11'?1080:1350;cv.width=W;cv.height=H;ctx.textBaseline='alphabetic';ctx.textAlign='left';(L[S.layout]||L.tag)(W,H,S.size==='11');}
+function draw(){const W=1080,H=S.size==='11'?1080:1350,st=S.size==='916';cv.width=W;cv.height=st?1920:H;ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  // 9:16：把 4:5 的版面放在中間（上 280、下 290 留給 IG 限動的按鈕），上下補同色底
+  if(st){const g=S.layout==='polaroid';ctx.fillStyle=g?C.moss:C.mustard;ctx.fillRect(0,0,W,1920);dots(g?'rgba(245,240,229,.07)':'rgba(82,99,74,.08)',28);ctx.save();ctx.translate(0,280);ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();}
+  (L[S.layout]||L.tag)(W,H,S.size==='11');
+  if(st)ctx.restore();}
 let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);$('out').classList.remove('on');};
 
 // inputs
@@ -241,11 +316,11 @@ $('srcOn').addEventListener('change',()=>{ls.set('tc-srcOn',$('srcOn').checked?'
 $('wmOn').addEventListener('change',()=>{ls.set('tc-wmOn2',$('wmOn').checked?'1':'0');redraw();});
 $('wmA').addEventListener('input',()=>{ls.set('tc-wmA',$('wmA').value);redraw();});
 $('zoom').addEventListener('input',()=>{S.zoom=+$('zoom').value;redraw();});
-function setSize(v,quiet){S.size=v;document.querySelectorAll('#size button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));ls.set('tc-size',v);if(!quiet)redraw();}
+function setSize(v,quiet){S.size=v;document.querySelectorAll('#size button,#bSize button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));ls.set('tc-size',v);if(!quiet)redraw();}
 function setFit(v){S.fit=v;S.ox=S.oy=0;document.querySelectorAll('#fit button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));}
 function whiteBg(im){try{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(im,0,0,40,40);const d=x.getImageData(0,0,40,40).data;let w=0,n=0;
   for(let i=0;i<40;i++)for(const [px,py] of [[i,1],[i,38],[1,i],[38,i]]){const k=(py*40+px)*4;n++;if(d[k]>232&&d[k+1]>232&&d[k+2]>232)w++;}return w/n>0.7;}catch(e){return false;}}
-function setLayout(v,quiet){S.layout=v;document.querySelectorAll('#layout button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));ls.set('tc-layout',v);if(!quiet)redraw();}
+function setLayout(v,quiet){S.layout=v;document.querySelectorAll('#layout button,#bLayout button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));ls.set('tc-layout',v);if(!quiet)redraw();}
 setLayout(S.layout,true);
 $('layout').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setLayout(b.dataset.v);});
 $('fit').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;setFit(b.dataset.v);redraw();});
@@ -270,7 +345,166 @@ $('save').onclick=async()=>{
     catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable')toast('這裡不能直接下載，長按下面的圖存到相簿');else toast('長按下面的圖就能存');}}
   else{try{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();}catch(e){}toast('已下載；手機也可以長按下面的圖存到相簿');$('out').scrollIntoView({behavior:'smooth',block:'start'});}
 };
-$('reset').onclick=()=>{S.img=null;S.zoom=1;S.ox=S.oy=0;$('zoom').value=1;$('file').value='';['name','note','price','sticker'].forEach(k=>{$(k).value='';ls.set('tc-'+k,'');});redraw();toast('換下一件吧');};
+$('reset').onclick=()=>{bEditDone();S.img=null;S.zoom=1;S.ox=S.oy=0;$('zoom').value=1;$('file').value='';['name','note','price','sticker'].forEach(k=>{$(k).value='';ls.set('tc-'+k,'');});redraw();toast('換下一件吧');};
+
+
+/* ===== 批次：從代購清單（Firebase）讀商品，一次做很多張 ===== */
+const B={fb:null,user:null,member:'',trips:[],items:[],trip:'',st:{idea:1,buy:1,done:0},pick:{},over:{},src:ls.get('tc-bsrc')||'white',imgs:{},res:[],edit:null,started:false};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=x=>{const n=parseFloat(String(x==null?'':x).replace(/[,，¥円\s]/g,''));return isFinite(n)?n:0;};
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+// 計價方式：日幣 × 0.225 ＋ 分級代購費，進位到 10 元
+function quote(yen){if(!(yen>0))return 0;const c=yen*0.225;const fee=yen<1000?90:yen<3000?200:yen<5000?300:yen<10000?400:c*0.25;return Math.ceil(Math.round((c+fee)*100)/100/10)*10;}
+const stOf=i=>i.status||(i.done?'done':'idea');
+const ST_NAME={idea:'口袋名單',buy:'已接單',done:'已買到'};
+const codeN=i=>{const n=parseInt(String(i.code||'').replace(/^\D+/,''));return isFinite(n)?n:1e9;};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const okHost=()=>!!window.__TFB||/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const tagFrom=n=>{n=String(n||'');const m=n.match(/^\s*\d{4}\s*[\/.\-年]\s*(\d{1,2})\s*月?\s*(.*)$/);return m?(+m[1])+'月 '+m[2].trim():n;};
+async function fbInit(){
+  if(window.__TFB)return window.__TFB;
+  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  const [A,Au,Fs,cfg]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js'),import('../config.js')]);
+  const app=A.initializeApp(cfg.FIREBASE_CONFIG),auth=Au.getAuth(app),fs=Fs.getFirestore(app);
+  Au.getRedirectResult(auth).catch(()=>{});
+  return {MEMBERS:cfg.MEMBERS,onAuth:f=>Au.onAuthStateChanged(auth,f),
+    login(){const p=new Au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return Au.signInWithPopup(auth,p).catch(e=>{if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return Au.signInWithRedirect(auth,p);throw e;});},
+    logout:()=>Au.signOut(auth),
+    list:async c=>(await Fs.getDocs(Fs.collection(fs,c))).docs.map(d=>Object.assign({},d.data(),{id:d.id})),
+    file:async id=>{const d=await Fs.getDoc(Fs.doc(fs,'files',id));return d.exists()?String(d.data().data||''):'';},
+    update:(c,id,val)=>Fs.updateDoc(Fs.doc(fs,c,id),val)};
+}
+function setMode(m){$('oneView').hidden=m!=='one';$('batchView').hidden=m!=='batch';document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));ls.set('tc-mode',m);
+  if(m==='batch'){$('bWm').textContent=$('wmOn').checked?'開著':'關著';bStart();}else redraw();}
+$('mode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setMode(b.dataset.v);});
+async function bStart(){
+  if(!okHost()){$('bAuthMsg').innerHTML='批次要讀代購清單（需要 Google 登入），請開一般網頁版：<a href="https://tochu-selects.github.io/card/" target="_blank" rel="noopener">tochu-selects.github.io/card</a>';return;}
+  if(B.started)return;B.started=true;$('bAuthMsg').textContent='連線中…';
+  try{B.fb=await fbInit();}catch(e){B.started=false;$('bAuthMsg').textContent='連不到代購清單，檢查網路後再按一次「從代購清單批次做」';return;}
+  B.fb.onAuth(async u=>{B.user=u;B.member='';
+    if(!u){$('bAuthMsg').textContent='用代購清單網站同一個 Google 帳號登入，就能讀到清單裡的商品。';$('bLogin').textContent='用 Google 登入';$('bLogin').className='btn pri';$('bLogin').style.flex='';$('bLogin').hidden=false;$('bMain').hidden=true;return;}
+    B.member=B.fb.MEMBERS[await sha(String(u.email||'').toLowerCase())]||'';
+    $('bLogin').hidden=false;$('bLogin').textContent=B.member?'登出':'換一個帳號';$('bLogin').className=B.member?'btn':'btn pri';$('bLogin').style.flex=B.member?'0 0 auto':'';
+    if(!B.member){$('bAuthMsg').textContent=(u.email||'這個帳號')+' 沒有權限，請用佳文或瑀恩的帳號';$('bMain').hidden=true;return;}
+    $('bAuthMsg').textContent='已登入：'+B.member+'。讀取清單中…';await bLoad();});
+}
+$('bLogin').onclick=()=>{if(!B.fb)return;if(B.user)B.fb.logout();else B.fb.login().catch(()=>toast('登入沒有成功，再試一次'));};
+async function bLoad(){
+  try{const r=await Promise.all([B.fb.list('trips'),B.fb.list('items')]);B.trips=r[0];B.items=r[1];}
+  catch(e){$('bAuthMsg').textContent='讀不到代購清單，你可能沒有權限';return;}
+  $('bAuthMsg').textContent='已登入：'+B.member+'。清單是剛剛讀的；在代購清單網站改了東西，重新整理這頁就會更新。';
+  B.trips.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const saved=ls.get('tc-btrip');
+  if(!B.trips.some(t=>t.id===B.trip))B.trip=B.trips.some(t=>t.id===saved)?saved:((B.trips[0]||{}).id||'');
+  $('bTrip').innerHTML=B.trips.map(t=>'<option value="'+esc(t.id)+'">'+esc((t.name||'（沒有名字）')+(t.buyer?'・'+t.buyer:''))+'</option>').join('')+(B.items.some(i=>!i.trip)?'<option value="">未分類</option>':'');
+  $('bTrip').value=B.trip;bTripTag();$('bMain').hidden=false;bRender();
+}
+function bTripTag(){const t=B.trips.find(x=>x.id===B.trip);$('bTag').value=t?tagFrom(t.name):'';}
+$('bTrip').addEventListener('change',()=>{B.trip=$('bTrip').value;ls.set('tc-btrip',B.trip);bTripTag();bRender();});
+$('bSt').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;B.st[b.dataset.v]=B.st[b.dataset.v]?0:1;b.setAttribute('aria-pressed',!!B.st[b.dataset.v]);bRender();});
+const bShown=()=>B.items.filter(i=>(i.trip||'')===B.trip&&B.st[stOf(i)]).sort((a,b)=>codeN(a)-codeN(b)||(a.ts||0)-(b.ts||0));
+const bPicked=()=>bShown().filter(i=>B.pick[i.id]!==false);
+const priceOf=i=>num(B.over[i.id])>0?num(B.over[i.id]):quote(num(i.yen));
+const prTxt=i=>{const o=num(B.over[i.id]);if(o>0)return '圖上售價 NT$'+fmtN(o)+'（自訂）';const q=quote(num(i.yen));return q?'圖上售價 NT$'+fmtN(q)+'（¥'+fmtN(num(i.yen))+' 照計價方式算）':'還沒有日幣價格，圖上會寫「私訊詢價」';};
+function bRender(){
+  const list=bShown();
+  $('bList').innerHTML=list.length?list.map(i=>{const p=B.pick[i.id]!==false;return '<div class="brow'+(p?'':' off')+'" data-id="'+esc(i.id)+'">'+
+    '<input type="checkbox"'+(p?' checked':'')+' aria-label="做 '+esc(i.code||'')+' 這件">'+
+    '<img class="th" alt="" data-img="'+esc(i.img||'')+'">'+
+    '<div><div class="meta"><b>'+esc(i.code||'')+'</b>'+esc(i.store||'')+'・'+ST_NAME[stOf(i)]+'</div>'+
+    '<div class="ins"><input class="wide" type="text" data-k="name" value="'+esc(i.name||'')+'" placeholder="品名（還沒填）" aria-label="品名">'+
+    '<input type="text" data-k="yen" inputmode="numeric" value="'+(num(i.yen)>0?num(i.yen):'')+'" placeholder="日幣" aria-label="日幣價格">'+
+    '<input type="text" data-k="over" inputmode="numeric" value="'+esc(B.over[i.id]||'')+'" placeholder="自訂售價" aria-label="自訂售價（台幣）">'+
+    '<input class="wide" type="text" data-k="note" value="'+esc(i.note||'')+'" placeholder="補充（尺寸、顏色、重量）" aria-label="補充"></div>'+
+    '<div class="pr">'+esc(prTxt(i))+'</div></div></div>';}).join(''):'<p class="hint">這趟沒有符合的商品，換一下上面的狀態試試。</p>';
+  bCount();
+  document.querySelectorAll('#bList img[data-img]').forEach(el=>{const id=el.dataset.img;if(id)fileData(id).then(d=>{if(d)el.src=d;});});
+}
+function bCount(){const all=bShown().length,n=bPicked().length;$('bCount').textContent='選了 '+n+' / '+all+' 件';$('bGo').textContent=n?'產生 '+n+' 張圖':'產生圖片';}
+function fileData(id){if(!id)return Promise.resolve('');if(!B.imgs[id])B.imgs[id]=B.fb.file(id).catch(()=>{delete B.imgs[id];return '';});return B.imgs[id];}
+$('bAll').onclick=()=>{bShown().forEach(i=>delete B.pick[i.id]);bRender();};
+$('bNone').onclick=()=>{bShown().forEach(i=>B.pick[i.id]=false);bRender();};
+const rowItem=el=>{const r=el.closest('.brow');return r&&B.items.find(i=>i.id===r.dataset.id);};
+$('bList').addEventListener('change',async e=>{const t=e.target,i=rowItem(t);if(!i)return;
+  if(t.type==='checkbox'){B.pick[i.id]=t.checked?undefined:false;if(t.checked)delete B.pick[i.id];t.closest('.brow').classList.toggle('off',!t.checked);bCount();return;}
+  const k=t.dataset.k;if(!k||k==='over')return;
+  const val=k==='yen'?(num(t.value)>0?num(t.value):''):t.value.trim();
+  if(String(i[k]==null?'':i[k])===String(val))return;
+  const old=i[k];i[k]=val;t.closest('.brow').querySelector('.pr').textContent=prTxt(i);
+  try{await B.fb.update('items',i.id,{[k]:val});toast('已存回代購清單');}catch(err){i[k]=old;toast('沒有存到，你可能沒有編輯權限');}
+});
+$('bList').addEventListener('input',e=>{const t=e.target,i=rowItem(t);if(!i)return;const pr=t.closest('.brow').querySelector('.pr');
+  if(t.dataset.k==='over'){if(t.value.trim())B.over[i.id]=t.value.trim();else delete B.over[i.id];pr.textContent=prTxt(i);}
+  if(t.dataset.k==='yen'){const tmp=Object.assign({},i,{yen:t.value});pr.textContent=prTxt(tmp);}
+});
+function setBSrc(x){B.src=x;ls.set('tc-bsrc',x);document.querySelectorAll('#bSrc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===x));}
+setBSrc(B.src);setSize(S.size,true);
+$('bSrc').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setBSrc(b.dataset.v);});
+$('bLayout').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setLayout(b.dataset.v,true);});
+$('bSize').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setSize(b.dataset.v,true);});
+const loadImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});
+async function specOf(i,tag){
+  const d=await fileData(i.img);let im=null;if(d){try{im=await loadImg(d);}catch(e){}}
+  const fit=im&&whiteBg(im)?'contain':'cover',pr=priceOf(i),store=String(i.store||'').trim();
+  return {img:im,fit,zoom:1,ox:0,oy:0,ov:{brand:store,price:pr?String(pr):'',name:i.name||'',note:i.note||'',tag,sticker:'',
+    src:'圖片來源：'+(store||'品牌')+' 官網',srcOn:B.src==='all'||(B.src==='white'&&fit==='contain')}};
+}
+function renderSpec(spec){const keep={img:S.img,fit:S.fit,zoom:S.zoom,ox:S.ox,oy:S.oy};
+  Object.assign(S,{img:spec.img,fit:spec.fit,zoom:spec.zoom,ox:spec.ox,oy:spec.oy});OV=spec.ov;
+  try{draw();}finally{Object.assign(S,keep);OV=null;}
+  return new Promise(r=>cv.toBlob(r,'image/png'));}
+const safeName=t=>String(t||'').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30);
+$('bGo').onclick=async()=>{
+  const list=bPicked();if(!list.length){toast('先勾選要做的商品');return;}
+  const go=$('bGo');go.disabled=true;$('bProg').hidden=false;$('bOut').hidden=true;
+  B.res.forEach(r=>URL.revokeObjectURL(r.url));B.res=[];B.edit=null;$('backB').hidden=true;
+  const tag=$('bTag').value.trim(),names={};
+  try{for(let k=0;k<list.length;k++){const i=list[k];
+      $('bProgT').textContent='正在做 '+(k+1)+' / '+list.length+'：'+(i.code||'')+' '+(i.name||'');$('bBar').style.width=(k/list.length*100)+'%';
+      const spec=await specOf(i,tag),blob=await renderSpec(spec);
+      let fn=[i.code,safeName(i.name)].filter(Boolean).join('_')||('tochu_'+(k+1));while(names[fn])fn+='-2';names[fn]=1;
+      B.res.push({i,spec,blob,url:URL.createObjectURL(blob),fn:fn+'.png'});
+      await new Promise(r=>setTimeout(r,0));}
+    $('bBar').style.width='100%';$('bProgT').textContent='完成 '+list.length+' 張';
+  }catch(e){toast('有一張做不出來，先看看做好的');}
+  go.disabled=false;if(!$('oneView').hidden)draw();bShowRes();$('bOut').scrollIntoView({behavior:'smooth',block:'start'});
+};
+function bShowRes(){
+  $('bOut').hidden=!B.res.length;$('bOutH').textContent='做好了 '+B.res.length+' 張';
+  const noName=B.res.filter(r=>!String(r.spec.ov.name||'').trim()).length,noPrice=B.res.filter(r=>!r.spec.ov.price).length,noImg=B.res.filter(r=>!r.spec.img).length;
+  const w=[noName&&noName+' 張沒有品名（圖上會寫「品名」）',noPrice&&noPrice+' 張沒有價格（圖上寫「私訊詢價」）',noImg&&noImg+' 張沒有照片'].filter(Boolean);
+  $('bWarn').hidden=!w.length;$('bWarn').textContent='注意：'+w.join('、')+'。可以在上面補好再按一次產生。';
+  $('bRes').innerHTML=B.res.map((r,k)=>'<figure><img src="'+r.url+'" alt="'+esc(r.fn)+'"><figcaption><span>'+esc((r.i.code||'')+' '+(r.spec.ov.name||''))+'</span><button type="button" class="lnk" data-k="'+k+'">微調</button></figcaption></figure>').join('');
+  $('bShare').hidden=!(navigator.canShare&&B.res.length&&(()=>{try{return navigator.canShare({files:[new File([B.res[0].blob],B.res[0].fn,{type:'image/png'})]});}catch(e){return false;}})());
+}
+$('bRes').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=+b.dataset.k,r=B.res[k],o=r.spec.ov;
+  ['brand','price','name','note','tag','sticker','src'].forEach(x=>{$(x).value=o[x]||'';ls.set('tc-'+x,$(x).value);});
+  $('srcOn').checked=!!o.srcOn;
+  S.img=r.spec.img;S.zoom=r.spec.zoom;$('zoom').value=r.spec.zoom;setFit(r.spec.fit);S.ox=r.spec.ox;S.oy=r.spec.oy;$('file').value='';
+  B.edit=k;$('backB').hidden=false;setMode('one');window.scrollTo({top:0,behavior:'smooth'});toast('調好後按「放回批次」');});
+function bEditDone(){B.edit=null;$('backB').hidden=true;}
+$('backB').onclick=async()=>{const r=B.res[B.edit];if(!r){bEditDone();return;}
+  draw();const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+  const ov={};['brand','price','name','note','tag','sticker','src'].forEach(x=>ov[x]=$(x).value);ov.srcOn=$('srcOn').checked;
+  URL.revokeObjectURL(r.url);r.blob=blob;r.url=URL.createObjectURL(blob);r.spec={img:S.img,fit:S.fit,zoom:S.zoom,ox:S.ox,oy:S.oy,ov};
+  bEditDone();setMode('batch');bShowRes();toast('已更新這一張');$('bOut').scrollIntoView({block:'start'});};
+// zip（不壓縮，PNG 本來就壓過了）
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+async function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const data=new Uint8Array(await f.blob.arrayBuffer()),name=enc.encode(f.name),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(h,name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cen.push(c,name);off+=30+name.length+data.length;}
+  const cs=cen.reduce((s,p)=>s+p.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[e]),{type:'application/zip'});}
+$('bZip').onclick=async()=>{if(!B.res.length)return;const t=B.trips.find(x=>x.id===B.trip);
+  const zip=await makeZip(B.res.map(r=>({name:r.fn,blob:r.blob})));const u=URL.createObjectURL(zip);
+  const a=document.createElement('a');a.href=u;a.download='tochu_'+(safeName(t&&t.name)||'商品圖')+'_'+B.res.length+'張.zip';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);toast('已下載 zip');};
+$('bShare').onclick=async()=>{try{await navigator.share({files:B.res.map(r=>new File([r.blob],r.fn,{type:'image/png'}))});}catch(e){if(e&&e.name!=='AbortError')toast('沒辦法分享，改用「全部下載」或長按單張圖');}};
+if(ls.get('tc-mode')==='batch')setMode('batch');
 
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>Promise.all(['700 50px "Zen Maru Gothic"','500 28px "Zen Maru Gothic"','700 88px "DM Sans"'].map(f=>document.fonts.load(f,'品名ABC123').catch(()=>{})))).then(draw);
 draw();
