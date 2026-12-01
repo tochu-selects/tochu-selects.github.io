@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>途中の代購・喊單</title>
+<meta name="theme-color" content="#E9CA80">
+<meta name="description" content="途中の代購 tochu.selects｜旅途中的小東西，順路帶給你">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 客人喊單頁：品牌鵝黃底、奶油白卡片、苔綠按鈕 */
+:root{color-scheme:light;--bg:#E9CA80;--card:#F5F0E5;--ink:#2F3A2B;--mute:#4F5A47;--moss:#52634A;--orange:#DB8054;--orangeInk:#B8603A}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:110px;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--orangeInk);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+header{padding:calc(26px + env(safe-area-inset-top)) 0 4px}
+.wm{font:700 15px/1 "DM Sans",sans-serif;color:var(--moss);letter-spacing:.02em}
+.wm span{color:var(--orangeInk)}
+h1{margin:8px 0 0;font-size:clamp(26px,6vw,36px);line-height:1.15}
+.slo{margin:4px 0 0;color:var(--mute);font-size:14px}
+.info{margin-top:14px;background:var(--card);border-radius:18px;padding:14px 16px;font-size:15px}
+.info p{margin:0 0 6px}
+.info b{color:var(--orangeInk)}
+.info ul{margin:0;padding-left:20px}
+.info a{color:var(--moss);font-weight:700}
+.mine{margin-top:12px;background:rgba(245,240,229,.7);border-radius:14px;padding:10px 14px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:16px}
+@media(max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.it{background:var(--card);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 14px -10px rgba(47,58,43,.55)}
+.it.on{outline:3px solid var(--moss);outline-offset:-3px}
+.it .ph{aspect-ratio:1;background:#EAE2D0;display:grid;place-items:center;overflow:hidden}
+.it img{width:100%;height:100%;object-fit:cover;display:block}
+.it .ph span{font:700 22px "DM Sans",sans-serif;color:var(--orangeInk)}
+.it .cap{padding:8px 10px 2px;flex:1}
+.it .nm{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.it .code{font:700 13px "DM Sans",sans-serif;color:var(--orangeInk);margin-right:6px}
+.it .pr{font:700 17px "DM Sans",sans-serif;margin-top:2px}
+.stp{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px 10px}
+.stp button{width:40px;height:40px;border-radius:50%;border:1.5px solid #D9CFBB;background:#fff;font-size:20px;line-height:1}
+.stp button.add{width:auto;flex:1;border-radius:12px;background:var(--moss);border-color:var(--moss);color:#F5F0E5;font-size:15px}
+.stp span{font:700 18px "DM Sans",sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);box-shadow:0 -8px 20px -12px rgba(47,58,43,.5)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.bar .t{flex:1;font-size:14px;color:var(--mute)}
+.bar .t b{display:block;font:700 20px "DM Sans",sans-serif;color:var(--ink)}
+.btn{min-height:50px;padding:8px 22px;border-radius:14px;border:0;background:var(--moss);color:#F5F0E5;font-size:17px}
+.btn.sec{background:#EAE2D0;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.bg{position:fixed;inset:0;background:rgba(47,58,43,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.bg{align-items:center}.sheet{border-radius:22px}}
+.sheet h2{margin:0 0 12px;font-size:21px}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;color:#66705F;margin-bottom:4px}
+.field input,.field textarea{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border-radius:12px;border:1.5px solid #D9CFBB;background:#fff}
+.field textarea{min-height:70px;resize:vertical}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#EAE2D0;padding:4px;border-radius:14px;margin-bottom:12px}
+.seg button{min-height:42px;border:0;border-radius:10px;background:none;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--moss);color:#F5F0E5}
+.ln{padding:8px 0;border-top:1px dashed #D9CFBB;font-size:15px}
+.ln .r{display:flex;gap:8px;align-items:baseline}
+.ln b{font:700 13px "DM Sans",sans-serif;color:var(--orangeInk)}
+.ln .n{flex:1}
+.ln .p{font:700 15px "DM Sans",sans-serif;white-space:nowrap}
+.ln input{width:100%;margin-top:4px;min-height:38px;padding:6px 10px;border-radius:10px;border:1.5px solid #D9CFBB;background:#fff;font-size:15px}
+.tot{display:flex;justify-content:space-between;padding:10px 0 14px;border-top:1px dashed #D9CFBB;font-size:15px}
+.tot b{font:700 20px "DM Sans",sans-serif}
+.hint{font-size:13px;color:#66705F;margin:0 0 12px}
+.acts{display:flex;gap:8px;margin-top:4px}
+.acts .btn{flex:1}
+.empty{margin:30px 0;text-align:center;color:var(--mute)}
+.ok{text-align:center}
+.ok .big{font-size:44px;line-height:1}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="wm">tochu<span>.selects</span></div>
+  <h1 id="title">途中の代購</h1>
+  <p class="slo">Little finds along the way.｜旅途中的小東西，順路帶給你</p>
+</header>
+<main class="wrap" id="app"><p class="empty">讀取中…</p></main>
+<div class="bar" id="bar" hidden><div class="wrap"><div class="t">已選 <span id="bn">0</span> 件<b id="ba">NT$0</b></div><button type="button" class="btn" id="go">填資料送出</button></div></div>
+<div id="root"></div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { FIREBASE_CONFIG } from '../config.js';
+const fs=getFirestore(initializeApp(FIREBASE_CONFIG));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const tid=new URLSearchParams(location.search).get('t')||'';
+const LS='tochu-shop-'+tid;
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+let shop=null,cart={};const imgs={};
+
+async function load(){
+  try{
+    if(!tid){
+      const s=await getDocs(query(collection(fs,'shop'),where('open','==',true)));
+      if(s.empty){$('app').innerHTML='<p class="empty">現在沒有開放喊單的旅行。<br>追蹤我們的脆和 IG，等下一趟吧！</p>';return;}
+      if(s.size===1){location.replace('?t='+encodeURIComponent(s.docs[0].id));return;}
+      $('app').innerHTML='<div class="info"><p><b>正在收單的旅行</b></p><ul>'+s.docs.map(d=>'<li><a href="?t='+encodeURIComponent(d.id)+'">'+esc(d.data().name)+'</a></li>').join('')+'</ul></div>';return;
+    }
+    const d=await getDoc(doc(fs,'shop',tid));
+    if(!d.exists()){$('app').innerHTML='<p class="empty">找不到這個喊單頁，請確認連結。</p>';return;}
+    shop=d.data();cart=lsGet(LS+'-cart')||{};render();
+  }catch(e){$('app').innerHTML='<p class="empty">讀取失敗，請重新整理。</p>';}
+}
+const items=()=>(shop&&shop.items)||[];
+const itemOf=id=>items().find(i=>i.id===id);
+function render(){
+  document.title='途中の代購・'+shop.name+' 喊單';$('title').textContent=shop.name||'途中の代購';
+  Object.keys(cart).forEach(id=>{if(!itemOf(id)||!(cart[id]>0))delete cart[id];});
+  const mine=lsGet(LS+'-mine')||[];
+  let h='<div class="info">'+(shop.open?'':'<p><b>這趟已經截單了</b>，謝謝大家！下一趟見～</p>')+(shop.intro?'<p>'+esc(shop.intro).replace(/\n/g,'<br>')+'</p>':'')+
+    '<ul>'+(shop.buyer?'<li>這趟由 '+esc(shop.buyer)+' 代購</li>':'')+(shop.deadline?'<li>截單：<b>'+esc(shop.deadline)+'</b></li>':'')+
+    '<li>喊單後我們會私訊你賣貨便連結，<b>付款完成才算下單成功</b></li><li>運費 '+fmt(shop.ship||38)+' 元，在賣貨便結帳時另付</li><li>遇到缺貨會全額退款</li></ul></div>';
+  if(mine.length)h+='<div class="mine">你在這支手機喊過：'+mine.map(esc).join('；')+'</div>';
+  h+=items().length?'<div class="grid">'+items().map(card).join('')+'</div>':'<p class="empty">商品整理中，晚一點再來看看！</p>';
+  $('app').innerHTML=h;loadImgs();bar();
+}
+function card(it){
+  const q=cart[it.id]||0;
+  return '<div class="it'+(q?' on':'')+'" data-id="'+esc(it.id)+'"><div class="ph">'+(it.th?'<img alt="'+esc(it.name||it.code)+'" data-th="'+esc(it.th)+'"'+(imgs[it.th]?' src="'+imgs[it.th]+'"':'')+'>':'<span>'+esc(it.code)+'</span>')+'</div>'+
+    '<div class="cap"><div class="nm"><span class="code">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'</div><div class="pr">NT$'+fmt(it.price)+'</div></div>'+
+    '<div class="stp">'+(shop.open?(q?'<button type="button" data-d="-1" aria-label="少一個">−</button><span>'+q+'</span><button type="button" data-d="1" aria-label="多一個">＋</button>':'<button type="button" class="add" data-d="1">＋ 喊單</button>'):'')+'</div></div>';
+}
+function loadImgs(){
+  document.querySelectorAll('img[data-th]:not([src])').forEach(el=>{const id=el.dataset.th;
+    getDoc(doc(fs,'files',id)).then(d=>{const v=d.exists()?d.data().data:'';if(v&&/^data:image\//.test(v)){imgs[id]=v;document.querySelectorAll('img[data-th="'+id+'"]').forEach(x=>x.src=v);}}).catch(()=>{});});
+}
+function totals(){let n=0,a=0;Object.keys(cart).forEach(id=>{const it=itemOf(id);if(it&&cart[id]>0){n+=cart[id];a+=cart[id]*it.price;}});return {n,a};}
+function bar(){const t=totals();$('bar').hidden=!t.n||!shop.open;$('bn').textContent=t.n;$('ba').textContent='NT$'+fmt(t.a);}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.it [data-d]');if(!b||!shop||!shop.open)return;
+  const id=b.closest('.it').dataset.id;cart[id]=Math.min(20,Math.max(0,(cart[id]||0)+(+b.dataset.d)));if(!cart[id])delete cart[id];
+  lsSet(LS+'-cart',cart);const el=b.closest('.it');el.outerHTML=card(itemOf(id));loadImgs();bar();
+});
+function closeSheet(){$('root').innerHTML='';}
+function openSheet(html,bind){$('root').innerHTML='<div class="bg"><div class="sheet" role="dialog" aria-modal="true">'+html+'</div></div>';const bg=$('root').firstChild;
+  bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))closeSheet();});bind&&bind(bg.firstChild);}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
+$('go').onclick=()=>{
+  const ids=Object.keys(cart).filter(id=>itemOf(id)&&cart[id]>0);if(!ids.length)return;
+  const me=lsGet('tochu-shop-me')||{};const t=totals();
+  openSheet('<h2>填資料送出</h2>'+
+    ids.map(id=>{const it=itemOf(id);return '<div class="ln" data-id="'+esc(id)+'"><div class="r"><b>'+esc(it.code)+'</b><span class="n">'+esc(it.name||'看圖')+' ×'+cart[id]+'</span><span class="p">NT$'+fmt(cart[id]*it.price)+'</span></div><input name="spec" maxlength="60" placeholder="規格、顏色、尺寸（沒有就不用填）"></div>';}).join('')+
+    '<div class="tot"><span>商品合計（運費另計）</span><b>NT$'+fmt(t.a)+'</b></div>'+
+    '<label class="field"><span>你的名字（脆／IG／LINE 上的名稱）</span><input name="cust" maxlength="40" autocomplete="nickname" value="'+esc(me.cust||'')+'" placeholder="例如 mimi"></label>'+
+    '<div class="field"><span>要用哪裡私訊你賣貨便連結？</span></div><div class="seg" data-seg="ch">'+['脆','IG','LINE'].map(c=>'<button type="button" data-v="'+c+'" aria-pressed="'+((me.ch||'脆')===c)+'">'+c+'</button>').join('')+'</div>'+
+    '<label class="field"><span>你的帳號（ID）</span><input name="acct" maxlength="50" autocapitalize="off" value="'+esc(me.acct||'')+'" placeholder="例如 @mimi_0312"></label>'+
+    '<label class="field"><span>想跟我們說的話（可不填）</span><textarea name="note" maxlength="200"></textarea></label>'+
+    '<p class="hint">送出後我們會私訊你確認，<b>付款完成才算下單成功</b>。你的資料只有我們看得到。</p>'+
+    '<p class="hint" id="err" style="color:var(--orangeInk)"></p>'+
+    '<div class="acts"><button type="button" class="btn sec" data-x>再看看</button><button type="button" class="btn" id="send">送出喊單</button></div>',
+  sh=>{
+    sh.querySelector('[data-seg]').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;sh.querySelectorAll('[data-seg] [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+    sh.querySelector('#send').onclick=async e=>{
+      const cust=sh.querySelector('[name=cust]').value.trim(),acct=sh.querySelector('[name=acct]').value.trim(),note=sh.querySelector('[name=note]').value.trim();
+      const chB=sh.querySelector('[data-seg] [aria-pressed=true]'),ch=chB?chB.dataset.v:'脆',err=sh.querySelector('#err');
+      if(!cust){err.textContent='請填你的名字';sh.querySelector('[name=cust]').focus();return;}
+      if(!acct){err.textContent='請填你的帳號，我們才能私訊你';sh.querySelector('[name=acct]').focus();return;}
+      e.target.disabled=true;e.target.textContent='送出中…';err.textContent='';
+      lsSet('tochu-shop-me',{cust,ch,acct});
+      const base=Date.now(),done=[];let fail=0;
+      for(let k=0;k<ids.length;k++){const id=ids[k],it=itemOf(id);const spec=sh.querySelector('.ln[data-id="'+id+'"] [name=spec]').value.trim();
+        try{await addDoc(collection(fs,'orders'),{trip:tid,item:id,code:String(it.code||'').slice(0,10),name:String(it.name||'').slice(0,120),cust,contact:(ch+' '+acct).slice(0,60),qty:cart[id],spec,note,src:'web',ts:base+k});
+          done.push(it.code+(it.name?' '+it.name:'')+' ×'+cart[id]);delete cart[id];}catch(x){fail++;}}
+      lsSet(LS+'-cart',cart);
+      if(done.length){const mine=(lsGet(LS+'-mine')||[]).concat(done);lsSet(LS+'-mine',mine);}
+      if(fail&&!done.length){e.target.disabled=false;e.target.textContent='送出喊單';err.textContent='沒有送出去，可能已經截單了。請重新整理看看，或直接私訊我們。';return;}
+      openSheet('<div class="ok"><div class="big">🧳</div><h2>收到你的喊單了！</h2><p>我們會用 <b>'+esc(ch)+'</b> 私訊 <b>'+esc(acct)+'</b>，傳賣貨便連結給你。<br>付款完成才算下單成功喔。</p>'+(fail?'<p class="hint" style="color:var(--orangeInk)">有 '+fail+' 件沒送出去，請再喊一次或私訊我們。</p>':'')+'<div class="acts"><button type="button" class="btn" data-x>好的</button></div></div>');
+      render();
+    };
+  });
+};
+load();
+</script>
+</body>
+</html>
