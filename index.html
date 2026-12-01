@@ -40,8 +40,8 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
 .gate{margin:40px auto 0;max-width:420px;text-align:center;background:var(--card);border-radius:22px;padding:28px 20px}
 .gate p{margin:0 0 16px;font-size:17px}
 .gate .btn{width:100%;margin-top:8px;min-height:52px;font-size:17px}
-.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:14px;background:rgba(245,240,229,.55);padding:4px;border-radius:16px}
-.views button{min-height:44px;border:0;border-radius:12px;background:none;font-size:15px;padding:4px 2px}
+.views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:14px;background:rgba(245,240,229,.55);padding:4px;border-radius:16px}
+.views button{min-height:44px;border:0;border-radius:12px;background:none;font-size:14px;line-height:1.25;padding:4px 1px}
 .views button[aria-pressed=true]{background:var(--moss);color:#F5F0E5;font-weight:500}
 .fsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .fsum div{background:var(--card);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mute)}
@@ -158,7 +158,7 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
     <div><div class="wordmark">tochu<span>.selects</span></div><h1 id="title">代購清單</h1></div>
     <div class="stat"><b id="cnt">0</b><span id="statLbl">件還沒買</span></div>
   </div>
-  <nav class="views" id="views"><button type="button" data-view="list" aria-pressed="true">代購清單</button><button type="button" data-view="myship" aria-pressed="false">賣貨便收款</button><button type="button" data-view="fund" aria-pressed="false">公積金</button></nav>
+  <nav class="views" id="views"><button type="button" data-view="list" aria-pressed="true">代購清單</button><button type="button" data-view="orders" aria-pressed="false">訂單</button><button type="button" data-view="settle" aria-pressed="false">結算</button><button type="button" data-view="myship" aria-pressed="false">收款</button><button type="button" data-view="fund" aria-pressed="false">公積金</button></nav>
   <div class="me"><span id="whoami"></span><button type="button" class="btn sm" id="outBtn" hidden>登出</button></div>
   <div class="gate" id="gate"><p id="gateMsg">連線中…</p><button type="button" class="btn pri" id="loginBtn" hidden>用 Google 登入</button><button type="button" class="btn" id="switchBtn" hidden>換帳號</button></div>
   <p class="notice" id="notice" hidden>連線中…</p>
@@ -191,6 +191,8 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
   <div id="fundList"></div>
 </section>
 
+<section class="wrap" id="ordView" hidden></section>
+
 <button type="button" class="fab" id="addBtn" hidden><span style="font-size:22px;line-height:1">＋</span><span id="fabLbl">上傳商品</span></button>
 <div id="sheetRoot"></div>
 
@@ -200,7 +202,7 @@ let PEOPLE=['佳文','瑀恩'];
 const STORES=['藥妝店','唐吉訶德','超市','便利商店','百貨・專櫃','文具・雜貨','其他'];
 const ST=[['idea','口袋名單'],['buy','已接單'],['done','已買到']];
 const STN={buy:'已接單',idea:'口袋名單',done:'已買到'};
-const S={view:'list',fund:[],fFilter:{},trips:[],items:[],trip:'',tab:'buy',who:'',store:'',sel:false,pick:{},delArm:false};
+const S={view:'list',orders:[],bills:[],costs:[],shop:[],fund:[],fFilter:{},trips:[],items:[],trip:'',tab:'buy',who:'',store:'',sel:false,pick:{},delArm:false};
 let db=null,assets=null,toastT=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -226,6 +228,11 @@ const tripItems=()=>S.items.filter(i=>(i.trip||'')===S.trip);
 const stores=()=>[...new Set(STORES.concat(S.items.map(i=>i.store).filter(Boolean)))];
 const shown=()=>tripItems().filter(i=>stOf(i)===S.tab&&(!S.who||i.who===S.who)&&(!S.store||i.store===S.store));
 const me=()=>lsGet('tochu-me');
+/* v2：售價公式（計價方式）、客人喊的數量 */
+const tierFee=y=>y<1000?90:y<3000?200:y<5000?300:400;
+const priceOf=i=>{if(num(i.price)>0)return Math.round(num(i.price));const y=num(i.yen);if(!(y>0))return 0;const t=S.trips.find(x=>x.id===i.trip);const q=t&&num(t.qrate)>0?num(t.qrate):0.225;const b=y*q,f=y>=10000?b*0.25:tierFee(y);return Math.ceil(Math.round((b+f)*100)/1000)*10;};
+const ordQ=i=>(S.orders||[]).filter(o=>o.item===i.id).reduce((a,o)=>a+Math.max(0,(parseInt(o.qty)||0)-(parseInt(o.out)||0)),0);
+const needOf=i=>ordQ(i)||num(i.qty)||1;
 
 const FT={myship:['賣貨便撥款',1],in:['匯入公積金',1],out:['從公積金轉出',-1]};
 const fSign=f=>(FT[f.type]||FT.in)[1];
@@ -288,6 +295,9 @@ function fundSheet(id){
 function render(){
   document.querySelectorAll('#views [data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
   const fund=S.view!=='list',gated=!!($('gate')&&!$('gate').hidden);
+  if(window.ORD)ORD.tick();
+  const ov=S.view==='orders'||S.view==='settle';$('ordView').hidden=!ov||gated;
+  if(ov){$('fundView').hidden=true;$('main').hidden=true;$('trips').hidden=gated;$('title').textContent=S.view==='orders'?'訂單':'結算';$('fabLbl').textContent='記一筆喊單';$('addBtn').hidden=!db||gated||S.view!=='orders';if(!gated&&window.ORD)ORD.render();return;}
   $('fundView').hidden=!fund||gated;$('title').textContent={list:'代購清單',myship:'賣貨便收款',fund:'公積金'}[S.view];$('fabLbl').textContent={list:'上傳商品',myship:'記一筆收款',fund:'記一筆'}[S.view];
   if(fund){$('trips').hidden=true;$('main').hidden=true;$('addBtn').hidden=!db||gated;if(!gated)renderFund();return;}
   $('trips').hidden=gated;$('statLbl').textContent='件還沒買';
@@ -310,7 +320,7 @@ function render(){
   const sl=stores().filter(s=>sc[s]||s===S.store);
   $('storeChips').innerHTML=[['','全部',byWho.length]].concat(sl.map(s=>[s,s,sc[s]||0])).map(x=>'<button type="button" class="chip" data-store="'+esc(x[0])+'" aria-pressed="'+(S.store===x[0])+'">'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>').join('');
   const list=shown().sort((a,b)=>codeN(a)-codeN(b)||(a.ts||0)-(b.ts||0));
-  {let yen=0,tw=0,q=0,miss=0;list.forEach(i=>{const n=num(i.qty)||1;q+=n;if(num(i.yen)>0){yen+=num(i.yen)*n;tw+=twdOf(i)*n;}else miss++;});
+  {let yen=0,tw=0,q=0,miss=0;list.forEach(i=>{const n=needOf(i);q+=n;if(num(i.yen)>0){yen+=num(i.yen)*n;tw+=twdOf(i)*n;}else miss++;});
    $('sum').innerHTML=list.length?'<span>這裡共 <b>'+q+'</b> 個</span>'+(yen?'<span><b>¥'+fmt(yen)+'</b></span><span>≈ <b>NT$'+fmt(tw)+'</b></span>':'')+(miss?'<span>（'+miss+' 件還沒填價格）</span>':''):'';}
   const EMPTY={buy:'<b>還沒有人下單</b>有人跟你們訂了，就在「口袋名單」按「接單」，或上傳時直接選「已接單」。',idea:'<b>口袋名單是空的</b>把覺得會熱賣、這趟有機會買的商品截圖丟上來，一張就是一件。',done:'<b>還沒買到東西</b>在店裡買到了，按照片右上角的圓圈打勾。'};
   $('list').innerHTML=list.length?'<div class="grid">'+list.map(card).join('')+'</div>':'<div class="empty">'+(inTab.length?'這個篩選沒有東西':EMPTY[S.tab])+'</div>';
@@ -322,14 +332,14 @@ function render(){
 function card(i){
   const it=imgTag(i.img),pk=S.sel&&S.pick[i.id],st=stOf(i);
   const sub=i.note||'';
-  const pr=num(i.yen)>0?'<span class="price">¥'+fmt(num(i.yen))+(twdOf(i)?'<small>≈ NT$'+fmt(twdOf(i))+'</small>':'')+'</span>':'';
+  const sp=priceOf(i),pr=sp?'<span class="price">NT$'+fmt(sp)+(num(i.yen)>0?'<small>¥'+fmt(num(i.yen))+'</small>':'')+'</span>':'';
   const act=S.sel?'<span class="act">'+(pk?'✓':'')+'</span>':
     st==='idea'?'<button type="button" class="act" data-to="buy" data-id="'+esc(i.id)+'">接單</button>':
     st==='buy'?'<button type="button" class="act" data-to="done" data-id="'+esc(i.id)+'" aria-label="買到了"></button>':
     '<button type="button" class="act" data-to="buy" data-id="'+esc(i.id)+'" aria-label="改回還沒買">✓</button>';
   return '<div class="item st-'+st+(pk?' picked':'')+'" data-view="'+esc(i.id)+'" role="button" tabindex="0" aria-label="'+esc(i.name||i.store||'商品')+'">'+
     '<div class="ph">'+(it?it:'<span class="noimg">'+esc(i.name||'沒有照片')+'</span>')+'</div>'+
-    '<span class="pin"></span>'+(S.store?'':'<span class="tag">'+esc(i.store||'')+'</span>')+((i.qty||1)>1?'<span class="qty">×'+esc(i.qty)+'</span>':'')+
+    '<span class="pin"></span>'+(S.store?'':'<span class="tag">'+esc(i.store||'')+'</span>')+(ordQ(i)?'<span class="qty">喊 '+ordQ(i)+'</span>':((i.qty||1)>1?'<span class="qty">×'+esc(i.qty)+'</span>':''))+
     '<div class="cap"><b>'+(i.code?'<span class="code">'+esc(i.code)+'</span>':'')+esc(i.name||'（沒寫名稱）')+'</b>'+(pr||'<span class="price"><small style="margin:0">還沒填價格</small></span>')+'<span>'+esc(sub||' ')+'</span></div>'+act+'</div>';
 }
 
@@ -454,6 +464,7 @@ function viewSheet(id){
     '<label class="field"><span>匯率</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(num(i.rate)>0?i.rate:tripRate(i.trip))+'"></label>'+
     '<label class="field"><span>代購數量</span><input name="qty" type="number" inputmode="numeric" min="1" value="'+esc(i.qty||1)+'"></label></div>'+
     '<div class="twd" id="twdP"></div>'+
+    '<div class="row"><label class="field"><span>自訂售價（空白＝照公式）</span><input name="price" type="number" inputmode="numeric" min="0" value="'+(num(i.price)>0?esc(i.price):'')+'"></label><label class="field"><span>實際買到幾個（空白＝全買到）</span><input name="got" type="number" inputmode="numeric" min="0" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div><p class="hint" id="pHint"></p>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
     '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
     '<label class="field"><span>備註</span><textarea name="note">'+esc(i.note)+'</textarea></label>'+
@@ -461,6 +472,7 @@ function viewSheet(id){
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
     segUX(sh);storeUX(sh);priceUX(sh);
+    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]');const up=()=>{const f=priceOf({yen:num(yi.value),trip:i.trip});const q=ordQ(i);ph.textContent=(f?'照公式售價 NT$'+fmt(f)+'（日幣 × 報價匯率 ＋ 代購費，進位到十元）':'填日幣就會算出公式售價')+(q?'｜客人已喊 '+q+' 個':'');};yi.addEventListener('input',up);up();}
     const rf=sh.querySelector('#repl');rf.addEventListener('change',async()=>{
       const f=rf.files[0];if(!f||!/^image\//.test(f.type))return;
       if(!assets){toast('你的帳號現在不能上傳照片');return;}
@@ -480,6 +492,7 @@ function viewSheet(id){
     sh.querySelector('#save').onclick=async()=>{
       const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
       const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
+      {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);}
       if(!v.store){toast('店家不能空白');return;}
       try{await db.collection('items').doc(id).update(v);closeSheet();toast('已儲存');}catch(e){toast('沒有存到，你可能沒有編輯權限');}
     };
@@ -545,10 +558,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.view){if(S.sel){const k=b.dataset.view;if(S.pick[k])delete S.pick[k];else S.pick[k]=1;S.delArm=false;render();}else viewSheet(b.dataset.view);}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.view&&!e.target.closest('.sheet'))e.target.click();});
-$('addBtn').onclick=()=>S.view==='list'?addSheet():fundSheet(null);
+$('addBtn').onclick=()=>S.view==='list'?addSheet():S.view==='orders'?(window.ORD&&ORD.add()):fundSheet(null);
 $('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;S.view=b.dataset.view;lsSet('tochu-view',S.view);S.sel=false;S.pick={};render();window.scrollTo(0,0);});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ff],[data-fund]');if(!b||b.closest('.sheet'))return;if(b.dataset.ff!=null){S.fFilter[S.view]=b.dataset.ff;render();}else fundSheet(b.dataset.fund);});
-S.view=['myship','fund'].includes(lsGet('tochu-view'))?lsGet('tochu-view'):'list';
+S.view=['myship','fund','orders','settle'].includes(lsGet('tochu-view'))?lsGet('tochu-view'):'list';
 $('selBtn').onclick=()=>{S.sel=!S.sel;S.pick={};S.delArm=false;render();};
 $('selAll').onclick=()=>{S.pick={};shown().forEach(i=>S.pick[i.id]=1);S.delArm=false;render();};
 $('selMove').onclick=()=>{
@@ -564,10 +577,11 @@ $('selDel').onclick=async()=>{if(!S.delArm){S.delArm=true;render();return;}const
 $('copyBtn').onclick=()=>{
   const g={},trip=S.trips.find(t=>t.id===S.trip);
   tripItems().filter(i=>stOf(i)==='buy').forEach(i=>{(g[i.store]=g[i.store]||[]).push(i);});
-  const t=(trip?trip.name+(trip.buyer?'（'+trip.buyer+' 代購）':'')+' 接單清單\n\n':'')+Object.keys(g).map(s=>'【'+s+'】\n'+g[s].map(i=>'☐ '+(i.code?i.code+' ':'')+(i.name||'（看圖）')+((i.qty||1)>1?' ×'+i.qty:'')+(num(i.yen)>0?'｜¥'+fmt(num(i.yen))+(twdOf(i)?'（≈NT$'+fmt(twdOf(i))+'）':''):'')+(i.note?'｜'+i.note:'')).join('\n')).join('\n\n');
+  const t=(trip?trip.name+(trip.buyer?'（'+trip.buyer+' 代購）':'')+' 接單清單\n\n':'')+Object.keys(g).map(s=>'【'+s+'】\n'+g[s].map(i=>'☐ '+(i.code?i.code+' ':'')+(i.name||'（看圖）')+(needOf(i)>1?' ×'+needOf(i):'')+(num(i.yen)>0?'｜¥'+fmt(num(i.yen))+(twdOf(i)?'（≈NT$'+fmt(twdOf(i))+'）':''):'')+(i.note?'｜'+i.note:'')).join('\n')).join('\n\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('已複製，可以貼到 LINE 或備忘錄'),()=>openSheet(head('文字清單')+'<label class="field"><span>長按全選後複製</span><textarea style="min-height:300px">'+esc(t)+'</textarea></label>'));
 };
 
+window.TC={S,esc,num,fmt,toast,openSheet,closeSheet,head,segHTML,segUX,segVal,tripOpts,imgTag,codeN,stOf,todayISO,priceOf,ordQ,needOf,me,setStatus,render:()=>render(),people:()=>PEOPLE,fileCache:()=>fileCache,get db(){return db;}};
 /* ---------- connect ---------- */
 render();
 function demoDb(){
@@ -650,7 +664,7 @@ function gate(msg,showLogin,showSwitch){
 window.APP={
   onAuth(u){
     if(window.__DEMO||location.hash==='#demo')return;
-    const FB=window.FB;PEOPLE=(FB.people&&FB.people.length)?FB.people:PEOPLE;unsub.forEach(f=>{try{f();}catch(e){}});unsub=[];
+    const FB=window.FB;PEOPLE=(FB.people&&FB.people.length)?FB.people:PEOPLE;unsub.forEach(f=>{try{f();}catch(e){}});unsub=[];S.ready=0;
     if(!u){db=null;S.trips=[];S.items=[];gate('用你的 Google 帳號登入',true,false);return;}
     const em=String(u.email||'').toLowerCase(),name=(FB.members||{})[em];
     if(!name){gate('這個帳號（'+em+'）沒有權限。請換成佳文或瑀恩的 Google 帳號。',false,true);return;}
@@ -659,11 +673,12 @@ window.APP={
     $('notice').hidden=false;$('notice').textContent='讀取中…';
     const t=setTimeout(()=>{$('notice').textContent='讀取有點久，網路不穩的話等一下會自己出現。';},10000);
     let got={};
-    const done=()=>{if(got.t&&got.i){clearTimeout(t);$('notice').hidden=!!(S.trips.length||S.items.length);$('notice').textContent='先按上面的「＋ 新的旅行」建立第一份清單。';render();}};
+    const done=()=>{if(got.t&&got.i){S.ready=1;clearTimeout(t);$('notice').hidden=!!(S.trips.length||S.items.length);$('notice').textContent='先按上面的「＋ 新的旅行」建立第一份清單。';render();}};
     const fail=e=>{clearTimeout(t);$('notice').hidden=false;$('notice').textContent='讀不到清單（'+(e&&e.code||'錯誤')+'），請重新整理，或確認 Firebase 的權限規則已經發布。';};
     unsub.push(db.collection('trips').onSnapshot(s=>{S.trips=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));got.t=1;done();},fail));
     unsub.push(db.collection('items').onSnapshot(s=>{S.items=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));got.i=1;done();},fail));
     unsub.push(db.collection('fund').onSnapshot(s=>{S.fund=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render();},()=>{}));
+    if(window.ORD)ORD.subscribe(db,unsub);
   },
   authError(e){if(e&&e.code&&!/popup-closed|cancelled-popup/.test(e.code))$('gateMsg').textContent='登入沒有成功（'+e.code+'），請再試一次。';},
   configError(){gate('網站還沒設定好：請在 config.js 填入你的 Firebase 設定。',false,false);}
@@ -675,6 +690,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
+<script src="orders.js?v=1"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
