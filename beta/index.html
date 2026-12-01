@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>（測試版）途中の代購・購買清單</title>
+<meta name="theme-color" content="#E9CA80">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="代購清單">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE friendly, practical: two partners' shared buying board, one per trip
+   IDEA the bag's inside pocket: candidate finds pinned in, moved to "to buy", then ticked off in store
+   PICTURE the photo grid itself under trip tabs and a three-step status bar
+   COLOUR brand: mustard ground, cream cards, moss for actions, retro orange only for pins/alerts
+   TYPE Zen Maru Gothic body, DM Sans for wordmark and numbers
+   LAYOUT wordmark+title, trip tabs, status tabs, store chips, grid, add button fixed bottom */
+:root{color-scheme:light;
+  --bg:#E9CA80;--card:#F5F0E5;--ink:#2F3A2B;--mute:#4F5A47;--line:#CFAE62;
+  --moss:#52634A;--orange:#DB8054;--orangeInk:#B8603A}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role=button]:focus-visible{outline:2.5px solid var(--orangeInk);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,14px)}
+[hidden]{display:none!important}
+
+header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px}
+.hd{display:flex;align-items:flex-end;gap:14px}
+.wordmark{font:700 15px/1 "DM Sans",sans-serif;color:var(--moss);letter-spacing:.02em;margin-bottom:6px}
+.wordmark span{color:var(--orangeInk)}
+.hd h1{margin:0;font-size:clamp(26px,5vw,36px);line-height:1.1;font-weight:700}
+.stat{margin-left:auto;text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
+.stat b{display:block;font:700 28px/1 "DM Sans",sans-serif;color:var(--ink)}
+.me{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:6px}
+.gate{margin:40px auto 0;max-width:420px;text-align:center;background:var(--card);border-radius:22px;padding:28px 20px}
+.gate p{margin:0 0 16px;font-size:17px}
+.gate .btn{width:100%;margin-top:8px;min-height:52px;font-size:17px}
+.views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:14px;background:rgba(245,240,229,.55);padding:4px;border-radius:16px}
+.views button{min-height:44px;border:0;border-radius:12px;background:none;font-size:14px;line-height:1.25;padding:4px 1px}
+.views button[aria-pressed=true]{background:var(--moss);color:#F5F0E5;font-weight:500}
+.fsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.fsum div{background:var(--card);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.fsum b{display:block;font:700 18px/1.3 'DM Sans',sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmon{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 6px;font-size:14px;color:var(--mute)}
+.fmon b{font:700 16px 'DM Sans',sans-serif;color:var(--ink)}
+.frow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer;border:0;width:100%;text-align:left}
+.frow .d{font:700 15px/1.2 'DM Sans',sans-serif;text-align:center}
+.frow .d small{display:block;font:500 11px 'Zen Maru Gothic',sans-serif;color:var(--mute)}
+.frow .t{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-right:6px}
+.frow .t.myship{background:#E9CA80}.frow .t.in{background:#DDE8D5}.frow .t.out{background:#F3D3C2}
+.frow .m{font-size:15px;line-height:1.4}
+.frow .m small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .a{font:700 17px 'DM Sans',sans-serif;white-space:nowrap}
+.frow .a.neg{color:var(--orangeInk)}
+.notice{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--card);font-size:15px}
+
+/* trip tabs */
+.trips{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 4px;align-items:center}
+.trip{min-height:44px;padding:6px 16px;border-radius:14px;border:1.5px solid transparent;background:rgba(245,240,229,.6);font-size:16px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.trip[aria-pressed=true]{background:var(--moss);color:#F5F0E5;font-weight:500}
+.trip.add,.trip.ed{min-height:44px;padding:6px 14px;font-size:15px;background:none;color:var(--moss)}
+.trip.add{border-color:var(--moss);border-style:dashed}
+.trip.ed{border-color:var(--line)}
+.trip-tools{display:flex;gap:8px;margin-left:auto}
+
+/* status tabs */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:12px;background:rgba(245,240,229,.55);padding:4px;border-radius:16px}
+.steps button{min-height:50px;border:0;border-radius:12px;background:none;font-size:15px;line-height:1.25;padding:4px}
+.steps button b{display:block;font:700 19px/1.1 "DM Sans",sans-serif}
+.steps button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 6px -3px rgba(47,58,43,.4)}
+
+.lbl{font-size:13px;color:var(--mute);margin:14px 0 6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:6px 15px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--moss);border-color:var(--moss);color:#F5F0E5}
+.chip small{font-family:"DM Sans",sans-serif;margin-left:5px;opacity:.75}
+.tools{display:flex;gap:8px;align-items:center;margin:12px 0 4px;flex-wrap:wrap}
+.tools .sp{flex:1}
+.btn{min-height:44px;padding:8px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:15px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--moss);border-color:var(--moss);color:#F5F0E5}
+.btn.warn{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.sm{min-height:38px;padding:5px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
+@media(max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.item{position:relative;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 6px 14px -10px rgba(47,58,43,.55);cursor:pointer;display:flex;flex-direction:column}
+.item .ph{aspect-ratio:1;background:#EAE2D0;display:grid;place-items:center;overflow:hidden}
+.item img{width:100%;height:100%;object-fit:cover;display:block}
+.item .noimg{font-size:13px;color:var(--mute);padding:10px;text-align:center}
+.item .pin{position:absolute;top:8px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--orange);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.item .tag{position:absolute;left:8px;bottom:76px;max-width:calc(100% - 16px);font-size:12px;padding:2px 9px;border-radius:99px;background:var(--moss);color:#F5F0E5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .qty{position:absolute;right:8px;bottom:76px;font:700 13px/1 "DM Sans",sans-serif;padding:4px 8px;border-radius:99px;background:var(--orange);color:#fff}
+.item .cap{padding:7px 10px 9px;height:68px;display:flex;flex-direction:column;justify-content:center}
+.item .cap b{font-weight:500;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .cap span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act{position:absolute;top:8px;right:8px;min-width:38px;height:38px;border-radius:99px;border:2px solid #fff;background:rgba(47,58,43,.45);color:#fff;font-size:15px;display:grid;place-items:center;padding:0 10px;white-space:nowrap}
+.item.st-done .act{background:var(--moss)}
+.item.st-done .ph{opacity:.5}
+.item.st-done .cap b{text-decoration:line-through;color:var(--mute)}
+.item.picked{outline:3px solid var(--orange);outline-offset:-3px}
+.item.picked .act{background:var(--orange)}
+.empty{margin:22px 0;padding:28px 18px;text-align:center;border:2px dashed var(--moss);background:rgba(245,240,229,.45);border-radius:18px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;font-weight:500;margin-bottom:4px}
+.selbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card)}
+
+.fab{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:54px;padding:10px 26px;border-radius:99px;border:0;background:var(--moss);color:#F5F0E5;font-size:17px;box-shadow:0 10px 24px -10px rgba(47,58,43,.8);z-index:5;display:flex;align-items:center;gap:8px;white-space:nowrap}
+
+.bg{position:fixed;inset:0;background:rgba(47,58,43,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.bg{align-items:center}.sheet{border-radius:22px}}
+.sheet h2{margin:0 0 12px;font-size:21px;font-weight:700;display:flex;align-items:center;gap:8px}
+.sheet h2 span{flex:1}
+.x{width:40px;height:40px;border-radius:50%;border:0;background:#EAE2D0;font-size:18px}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;color:#66705F;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border-radius:12px;border:1.5px solid #D9CFBB;background:#fff}
+.field textarea{min-height:72px;resize:vertical}
+.row3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.twd{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:#EAE2D0;font-size:15px}
+.twd b{font:700 18px 'DM Sans',sans-serif}
+.sum{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:10px 2px 0;font-size:14px;color:var(--mute)}
+.sum b{font:700 20px/1.2 'DM Sans',sans-serif;color:var(--ink)}
+.item .code{font:700 13px 'DM Sans',sans-serif;color:var(--orangeInk);margin-right:6px}
+.item .price{font:700 13px/1.2 'DM Sans',sans-serif;color:var(--ink)}
+.item .price small{font-weight:500;color:var(--mute);margin-left:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#EAE2D0;padding:4px;border-radius:14px;margin-bottom:12px}
+.seg button{min-height:42px;border:0;border-radius:10px;background:none;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--moss);color:#F5F0E5}
+.drop{position:relative;display:grid;place-items:center;text-align:center;min-height:110px;border:2px dashed var(--moss);border-radius:16px;padding:14px;color:var(--moss);margin-bottom:12px;cursor:pointer}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.thumbs img{width:58px;height:58px;object-fit:cover;border-radius:10px}
+.big{width:100%;border-radius:16px;display:block;margin-bottom:12px;background:#EAE2D0}
+.sheet .btn:not(.pri):not(.warn){background:#EAE2D0;border-color:#D9CFBB}
+.acts{display:flex;gap:8px;margin-top:6px}
+.acts .sp{flex:1}
+.hint{font-size:13px;color:#66705F;margin:-4px 0 12px}
+.crop-bg{position:fixed;inset:0;background:rgba(31,38,28,.85);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.crop{background:var(--card);border-radius:20px;padding:16px;width:100%;max-width:440px}
+.crop h3{margin:0 0 10px;font-size:18px}
+.crop canvas{width:100%;aspect-ratio:1;display:block;border-radius:12px;background:#EAE2D0;touch-action:none;cursor:grab}
+.crop input[type=range]{width:100%;accent-color:var(--moss);height:36px;margin:8px 0}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#F5F0E5;padding:9px 18px;border-radius:99px;font-size:15px;z-index:20;transition:opacity .25s}
+@media(prefers-reduced-motion:no-preference){.item{transition:transform .15s}.item:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="hd">
+    <div><div class="wordmark">tochu<span>.selects</span></div><h1 id="title">代購清單</h1></div>
+    <div class="stat"><b id="cnt">0</b><span id="statLbl">件還沒買</span></div>
+  </div>
+  <nav class="views" id="views"><button type="button" data-view="list" aria-pressed="true">代購清單</button><button type="button" data-view="orders" aria-pressed="false">訂單</button><button type="button" data-view="settle" aria-pressed="false">結算</button><button type="button" data-view="myship" aria-pressed="false">收款</button><button type="button" data-view="fund" aria-pressed="false">公積金</button></nav>
+  <div class="me"><span id="whoami"></span><button type="button" class="btn sm" id="outBtn" hidden>登出</button></div>
+  <div class="gate" id="gate"><p id="gateMsg">連線中…</p><button type="button" class="btn pri" id="loginBtn" hidden>用 Google 登入</button><button type="button" class="btn" id="switchBtn" hidden>換帳號</button></div>
+  <p class="notice" id="notice" hidden>連線中…</p>
+  <div class="trips" id="trips" hidden></div>
+</header>
+
+<main class="wrap" id="main" hidden>
+  <div class="steps" id="steps"></div>
+  <div class="sum" id="sum"></div>
+  <div class="lbl">在哪買</div>
+  <div class="chips" id="storeChips"></div>
+  <div class="tools">
+    <span class="sp"></span>
+    <button type="button" class="btn sm" id="copyBtn">複製接單清單</button>
+    <button type="button" class="btn sm" id="selBtn">選取</button>
+  </div>
+  <div class="selbar" id="selBar" hidden>
+    <span id="selN">已選 0 件</span><span style="flex:1"></span>
+    <button type="button" class="btn sm" id="selAll">全選</button>
+    <button type="button" class="btn sm" id="selMove">移到…</button>
+    <button type="button" class="btn sm warn" id="selDel" disabled>刪除</button>
+  </div>
+  <div id="list"></div>
+</main>
+
+<section class="wrap" id="fundView" hidden>
+  <div class="fsum" id="fundSum"></div>
+  <div class="lbl">只看</div>
+  <div class="chips" id="fundFilter"></div>
+  <div id="fundList"></div>
+</section>
+
+<section class="wrap" id="ordView" hidden></section>
+
+<button type="button" class="fab" id="addBtn" hidden><span style="font-size:22px;line-height:1">＋</span><span id="fabLbl">上傳商品</span></button>
+<div id="sheetRoot"></div>
+
+<script>
+{
+let PEOPLE=['佳文','瑀恩'];
+const STORES=['藥妝店','唐吉訶德','超市','便利商店','百貨・專櫃','文具・雜貨','其他'];
+const ST=[['idea','口袋名單'],['buy','已接單'],['done','已買到']];
+const STN={buy:'已接單',idea:'口袋名單',done:'已買到'};
+const S={view:'list',orders:[],bills:[],costs:[],shop:[],fund:[],fFilter:{},trips:[],items:[],trip:'',tab:'buy',who:'',store:'',sel:false,pick:{},delArm:false};
+let db=null,assets=null,toastT=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const imgUrl=id=>id&&/^data:image\//.test(id)?id:'';
+const imgTag=(id,cls)=>{const u=imgUrl(id)||fileCache[id];return u?'<img'+(cls?' class="'+cls+'"':'')+' alt="" src="'+u+'">':id&&/^[\w-]+$/.test(id)?'<img'+(cls?' class="'+cls+'"':'')+' alt="" data-fid="'+id+'">':'';};
+function toast(t){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el);}el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2200);}
+const num=x=>{const n=parseFloat(String(x==null?'':x).replace(/[,，¥円\s]/g,''));return isFinite(n)?n:0;};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const tripRate=id=>{const t=S.trips.find(x=>x.id===id);return t&&num(t.rate)>0?num(t.rate):'';};
+const twdOf=i=>num(i.yen)>0&&num(i.rate)>0?Math.round(num(i.yen)*num(i.rate)):0;
+let liveRate=0,liveDay='',liveP=null,livePDay='';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+/* 每天只用當天的匯率：換日就重抓，已經記在商品上的匯率不會被改 */
+function getLive(){const t=today();if(liveRate&&liveDay===t)return Promise.resolve(liveRate);liveRate=0;
+  if(!liveP||livePDay!==t){livePDay=t;liveP=fetch('https://open.er-api.com/v6/latest/JPY',{cache:'no-store'}).then(r=>r.json()).then(d=>{const v=d&&d.rates&&d.rates.TWD;if(!v)throw 0;liveRate=Math.round(v*10000)/10000;liveDay=t;return liveRate;}).catch(e=>{liveP=null;throw e;});}
+  return liveP;}
+const codeN=i=>{const n=parseInt(String(i.code||'').replace(/^\D+/,''));return isFinite(n)?n:1e9;};
+const codeFmt=n=>'A'+String(n).padStart(2,'0');
+const stOf=i=>i.status||(i.done?'done':'idea');
+const tripItems=()=>S.items.filter(i=>(i.trip||'')===S.trip);
+const stores=()=>[...new Set(STORES.concat(S.items.map(i=>i.store).filter(Boolean)))];
+const shown=()=>tripItems().filter(i=>stOf(i)===S.tab&&(!S.who||i.who===S.who)&&(!S.store||i.store===S.store));
+const me=()=>lsGet('tochu-me');
+/* v2：售價公式（計價方式）、客人喊的數量 */
+const tierFee=y=>y<1000?90:y<3000?200:y<5000?300:400;
+const priceOf=i=>{if(num(i.price)>0)return Math.round(num(i.price));const y=num(i.yen);if(!(y>0))return 0;const t=S.trips.find(x=>x.id===i.trip);const q=t&&num(t.qrate)>0?num(t.qrate):0.225;const b=y*q,f=y>=10000?b*0.25:tierFee(y);return Math.ceil(Math.round((b+f)*100)/1000)*10;};
+const ordQ=i=>(S.orders||[]).filter(o=>o.item===i.id).reduce((a,o)=>a+Math.max(0,(parseInt(o.qty)||0)-(parseInt(o.out)||0)),0);
+const needOf=i=>ordQ(i)||num(i.qty)||1;
+
+const FT={myship:['賣貨便撥款',1],in:['匯入公積金',1],out:['從公積金轉出',-1]};
+const fSign=f=>(FT[f.type]||FT.in)[1];
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function renderFund(){
+  const mode=S.view,ms=mode==='myship';
+  const all=S.fund.filter(f=>ms?f.type==='myship':f.type!=='myship').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.ts||0)-(a.ts||0));
+  let bal=0;all.forEach(f=>{bal+=(ms?1:fSign(f))*num(f.amount);});
+  $('cnt').textContent=(bal<0?'-':'')+'NT$'+fmt(Math.abs(bal));$('statLbl').textContent=ms?'收款合計':'公積金餘額';
+  let tiles,chips;
+  if(ms){const by={};all.forEach(f=>by[f.who]=(by[f.who]||0)+num(f.amount));
+    tiles=PEOPLE.map(x=>[x+' 的帳戶','',by[x]||0]).concat([['筆數','',all.length,1]]);
+    const tc={};all.forEach(f=>tc[f.trip||'']=(tc[f.trip||'']||0)+1);
+    chips=[['','全部',all.length]].concat(S.trips.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).filter(t=>tc[t.id]).map(t=>[t.id,t.name,tc[t.id]]));
+    if(tc[''])chips.push(['_none','不分旅行',tc['']]);
+  }else{const tot={in:0,out:0};all.forEach(f=>{if(tot[f.type]!=null)tot[f.type]+=num(f.amount);});
+    tiles=[['匯入','+',tot.in],['轉出','−',tot.out],['筆數','',all.length,1]];
+    const cnt={};all.forEach(f=>cnt[f.type]=(cnt[f.type]||0)+1);
+    chips=[['','全部',all.length],['in','匯入',cnt.in||0],['out','轉出',cnt.out||0]];}
+  $('fundSum').innerHTML=tiles.map(x=>'<div>'+esc(x[0])+'<b>'+(x[3]?x[2]:x[1]+fmt(x[2]))+'</b></div>').join('');
+  const fk=S.fFilter[mode]||'';
+  $('fundFilter').innerHTML=chips.map(x=>'<button type="button" class="chip" data-ff="'+esc(x[0])+'" aria-pressed="'+(fk===x[0])+'">'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>').join('');
+  const list=all.filter(f=>!fk||(ms?(fk==='_none'?!f.trip:f.trip===fk):f.type===fk));
+  if(!list.length){$('fundList').innerHTML='<div class="empty"><b>'+(all.length?'這裡還沒有紀錄':'還沒有紀錄')+'</b>'+(ms?'賣貨便撥款進到你們各自的帳戶時，按下面的「記一筆收款」。':'把錢匯進共同的公積金、或從公積金轉出時，按下面的「記一筆」。')+'</div>';return;}
+  const g={};list.forEach(f=>{const k=String(f.date||'').slice(0,7)||'沒填日期';(g[k]=g[k]||[]).push(f);});
+  $('fundList').innerHTML=Object.keys(g).map(k=>{const net=g[k].reduce((a,f)=>a+(ms?1:fSign(f))*num(f.amount),0);
+    return '<div class="fmon"><span>'+esc(k.replace('-','/'))+'</span><span>這個月 <b>'+(net<0?'−':'+')+'NT$'+fmt(Math.abs(net))+'</b></span></div>'+g[k].map(f=>{
+      const t=FT[f.type]||FT.in,neg=!ms&&t[1]<0,dd=String(f.date||'');const tr=S.trips.find(x=>x.id===f.trip);
+      const tag=ms?(tr?tr.name:'不分旅行'):(f.type==='out'?'轉出':'匯入');
+      const sub=ms?(f.who?'撥到 '+f.who+' 的帳戶':''):[f.who,tr?tr.name:''].filter(Boolean).join('・');
+      return '<button type="button" class="frow" data-fund="'+esc(f.id)+'"><span class="d">'+esc(dd.slice(8,10)||'–')+'<small>'+esc(dd.slice(5,7)?Number(dd.slice(5,7))+'月':'')+'</small></span>'+
+        '<span class="m"><span class="t '+esc(f.type)+'">'+esc(tag)+'</span>'+esc(f.note||'')+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+
+        '<span class="a'+(neg?' neg':'')+'">'+(neg?'−':'+')+fmt(num(f.amount))+'</span></button>';}).join('');}).join('');
+}
+function fundSheet(id){
+  const f=id?S.fund.find(x=>x.id===id):null;if(id&&!f)return;
+  const ms=f?f.type==='myship':S.view==='myship';
+  const v=f||{type:ms?'myship':'in',date:todayISO(),who:me()||PEOPLE[0],trip:ms?(S.trip||''):'',amount:'',note:''};
+  const PH={myship:'例如 第 1 批撥款、5 筆訂單',in:'例如 兩人各匯 1,000 當備用金',out:'例如 分潤給瑀恩、買包材'};
+  openSheet(head(id?'編輯紀錄':(ms?'記一筆賣貨便收款':'記一筆公積金'))+
+    (ms?'':'<div class="field"><span>類型</span></div>'+segHTML('type',[['in','匯入公積金'],['out','從公積金轉出']],v.type))+
+    '<div class="row"><label class="field"><span>'+(ms?'撥款日期':'日期')+'</span><input name="date" type="date" value="'+esc(v.date||todayISO())+'"></label>'+
+    '<label class="field"><span>金額（台幣）</span><input name="amount" type="number" inputmode="numeric" min="0" value="'+esc(v.amount)+'" placeholder="例如 3250"></label></div>'+
+    '<div class="field"><span>'+(ms?'撥到誰的賣貨便帳戶':'經手的人（誰匯、誰轉出）')+'</span></div>'+segHTML('who',PEOPLE.map(x=>[x,x]),v.who)+
+    '<label class="field"><span>哪一趟'+(ms?'':'（可不選）')+'</span><select name="trip"><option value="">不分旅行</option>'+tripOpts(v.trip)+'</select></label>'+
+    '<label class="field"><span>備註</span><input name="note" value="'+esc(v.note)+'" placeholder="'+PH[v.type]+'"></label>'+
+    '<div class="acts">'+(id?'<button type="button" class="btn" id="del">刪除</button>':'<button type="button" class="btn" data-x>取消</button>')+'<span class="sp"></span><button type="button" class="btn pri" id="save">'+(id?'儲存':'記下來')+'</button></div>',
+  sh=>{
+    segUX(sh);
+    const ts=sh.querySelector('[data-seg=type]');if(ts)ts.addEventListener('click',()=>{sh.querySelector('[name=note]').placeholder=PH[segVal(sh,'type')]||'';});
+    sh.querySelector('#save').onclick=async()=>{
+      const d={type:ms?'myship':segVal(sh,'type'),date:sh.querySelector('[name=date]').value||todayISO(),amount:Math.round(num(sh.querySelector('[name=amount]').value)),who:segVal(sh,'who'),trip:sh.querySelector('[name=trip]').value,note:sh.querySelector('[name=note]').value.trim()};
+      if(!(d.amount>0)){toast('請填金額');return;}
+      try{if(id)await db.collection('fund').doc(id).update(d);else await db.collection('fund').doc().set(Object.assign(d,{ts:Date.now()}));closeSheet();toast('已記下');}catch(e){toast('沒有存到，你可能沒有編輯權限');}
+    };
+    const del=sh.querySelector('#del');if(del)del.onclick=async()=>{if(!del.dataset.arm){del.dataset.arm=1;del.textContent='再按一次確定';del.classList.add('warn');return;}
+      try{await db.collection('fund').doc(id).delete();closeSheet();toast('已刪除');}catch(e){toast('刪不掉，你可能沒有權限');}};
+  });
+}
+function render(){
+  document.querySelectorAll('#views [data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
+  const fund=S.view!=='list',gated=!!($('gate')&&!$('gate').hidden);
+  if(window.ORD)ORD.tick();
+  const ov=S.view==='orders'||S.view==='settle';$('ordView').hidden=!ov||gated;
+  if(ov){$('fundView').hidden=true;$('main').hidden=true;$('trips').hidden=gated;$('title').textContent=S.view==='orders'?'訂單':'結算';$('fabLbl').textContent='記一筆喊單';$('addBtn').hidden=!db||gated||S.view!=='orders';if(!gated&&window.ORD)ORD.render();return;}
+  $('fundView').hidden=!fund||gated;$('title').textContent={list:'代購清單',myship:'賣貨便收款',fund:'公積金'}[S.view];$('fabLbl').textContent={list:'上傳商品',myship:'記一筆收款',fund:'記一筆'}[S.view];
+  if(fund){$('trips').hidden=true;$('main').hidden=true;$('addBtn').hidden=!db||gated;if(!gated)renderFund();return;}
+  $('trips').hidden=gated;$('statLbl').textContent='件還沒買';
+  const hasLoose=S.items.some(i=>!i.trip);
+  const trips=S.trips.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(S.trip&&!trips.some(t=>t.id===S.trip)&&!(S.trip==='')){S.trip='';}
+  if(!S.trip&&!hasLoose&&trips[0])S.trip=trips[0].id;
+  const tabs=trips.map(t=>[t.id,t.name+(t.buyer?'・'+t.buyer:'')]);if(hasLoose)tabs.push(['','未分類']);
+  $('trips').innerHTML=tabs.map(t=>'<button type="button" class="trip" data-trip="'+esc(t[0])+'" aria-pressed="'+(S.trip===t[0])+'">'+esc(t[1]||'（沒有名字）')+'</button>').join('')+
+    '<span class="trip-tools">'+(S.trip&&trips.some(t=>t.id===S.trip)?'<button type="button" class="trip ed" id="editTrip">編輯這趟</button>':'')+
+    '<button type="button" class="trip add" id="addTrip">＋ 新的旅行</button></span>';
+  const has=!!tabs.length;
+  $('main').hidden=!has;$('addBtn').hidden=!has||!db;
+  if(!has){$('list').innerHTML='';$('cnt').textContent=0;return;}
+  const ti=tripItems(),c={buy:0,idea:0,done:0};ti.forEach(i=>c[stOf(i)]++);
+  $('cnt').textContent=c.buy;
+  $('steps').innerHTML=ST.map(s=>'<button type="button" data-tab="'+s[0]+'" aria-pressed="'+(S.tab===s[0])+'"><b>'+c[s[0]]+'</b>'+s[1]+'</button>').join('');
+  const inTab=ti.filter(i=>stOf(i)===S.tab);
+  const byWho=inTab.filter(i=>!S.who||i.who===S.who),sc={};byWho.forEach(i=>sc[i.store]=(sc[i.store]||0)+1);
+  const sl=stores().filter(s=>sc[s]||s===S.store);
+  $('storeChips').innerHTML=[['','全部',byWho.length]].concat(sl.map(s=>[s,s,sc[s]||0])).map(x=>'<button type="button" class="chip" data-store="'+esc(x[0])+'" aria-pressed="'+(S.store===x[0])+'">'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>').join('');
+  const list=shown().sort((a,b)=>codeN(a)-codeN(b)||(a.ts||0)-(b.ts||0));
+  {let yen=0,tw=0,q=0,miss=0;list.forEach(i=>{const n=needOf(i);q+=n;if(num(i.yen)>0){yen+=num(i.yen)*n;tw+=twdOf(i)*n;}else miss++;});
+   $('sum').innerHTML=list.length?'<span>這裡共 <b>'+q+'</b> 個</span>'+(yen?'<span><b>¥'+fmt(yen)+'</b></span><span>≈ <b>NT$'+fmt(tw)+'</b></span>':'')+(miss?'<span>（'+miss+' 件還沒填價格）</span>':''):'';}
+  const EMPTY={buy:'<b>還沒有人下單</b>有人跟你們訂了，就在「口袋名單」按「接單」，或上傳時直接選「已接單」。',idea:'<b>口袋名單是空的</b>把覺得會熱賣、這趟有機會買的商品截圖丟上來，一張就是一件。',done:'<b>還沒買到東西</b>在店裡買到了，按照片右上角的圓圈打勾。'};
+  $('list').innerHTML=list.length?'<div class="grid">'+list.map(card).join('')+'</div>':'<div class="empty">'+(inTab.length?'這個篩選沒有東西':EMPTY[S.tab])+'</div>';
+  const n=Object.keys(S.pick).length;
+  $('selBar').hidden=!S.sel;$('selBtn').textContent=S.sel?'完成':'選取';$('selN').textContent='已選 '+n+' 件';
+  $('selDel').disabled=!n;$('selMove').disabled=!n;$('selDel').textContent=S.delArm?'再按一次確定刪除':'刪除';
+  $('copyBtn').hidden=!c.buy;
+}
+function card(i){
+  const it=imgTag(i.img),pk=S.sel&&S.pick[i.id],st=stOf(i);
+  const sub=i.note||'';
+  const sp=priceOf(i),pr=sp?'<span class="price">NT$'+fmt(sp)+(num(i.yen)>0?'<small>¥'+fmt(num(i.yen))+'</small>':'')+'</span>':'';
+  const act=S.sel?'<span class="act">'+(pk?'✓':'')+'</span>':
+    st==='idea'?'<button type="button" class="act" data-to="buy" data-id="'+esc(i.id)+'">接單</button>':
+    st==='buy'?'<button type="button" class="act" data-to="done" data-id="'+esc(i.id)+'" aria-label="買到了"></button>':
+    '<button type="button" class="act" data-to="buy" data-id="'+esc(i.id)+'" aria-label="改回還沒買">✓</button>';
+  return '<div class="item st-'+st+(pk?' picked':'')+'" data-view="'+esc(i.id)+'" role="button" tabindex="0" aria-label="'+esc(i.name||i.store||'商品')+'">'+
+    '<div class="ph">'+(it?it:'<span class="noimg">'+esc(i.name||'沒有照片')+'</span>')+'</div>'+
+    '<span class="pin"></span>'+(S.store?'':'<span class="tag">'+esc(i.store||'')+'</span>')+(ordQ(i)?'<span class="qty">喊 '+ordQ(i)+'</span>':((i.qty||1)>1?'<span class="qty">×'+esc(i.qty)+'</span>':''))+
+    '<div class="cap"><b>'+(i.code?'<span class="code">'+esc(i.code)+'</span>':'')+esc(i.name||'（沒寫名稱）')+'</b>'+(pr||'<span class="price"><small style="margin:0">還沒填價格</small></span>')+'<span>'+esc(sub||' ')+'</span></div>'+act+'</div>';
+}
+
+/* ---------- sheet ---------- */
+function openSheet(html,bind){
+  const r=$('sheetRoot');r.innerHTML='<div class="bg"><div class="sheet" role="dialog" aria-modal="true">'+html+'</div></div>';
+  const bg=r.firstChild;bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))closeSheet();});
+  bind&&bind(bg.firstChild);
+}
+function closeSheet(){$('sheetRoot').innerHTML='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
+const head=t=>'<h2><span>'+esc(t)+'</span><button type="button" class="x" data-x aria-label="關閉">✕</button></h2>';
+const segHTML=(name,opts,cur)=>'<div class="seg" data-seg="'+name+'">'+opts.map(o=>'<button type="button" data-v="'+esc(o[0])+'" aria-pressed="'+(o[0]===cur)+'">'+esc(o[1])+'</button>').join('')+'</div>';
+function segUX(sh){sh.querySelectorAll('[data-seg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;g.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));}
+const segVal=(sh,n)=>{const b=sh.querySelector('[data-seg="'+n+'"] [aria-pressed=true]');return b?b.dataset.v:'';};
+const storeOpts=cur=>stores().map(s=>'<option'+(s===cur?' selected':'')+'>'+esc(s)+'</option>').join('')+'<option value="__new">＋ 新增店家…</option>';
+function priceUX(sh){
+  const y=sh.querySelector('[name=yen]'),r=sh.querySelector('[name=rate]'),q=sh.querySelector('[name=qty]'),out=sh.querySelector('#twdP');
+  const upd=()=>{const yy=num(y.value),rr=num(r.value),qq=Math.max(1,parseInt(q.value)||1);
+    out.innerHTML=yy>0&&rr>0?'1 個 ≈ <b>NT$'+fmt(yy*rr)+'</b>'+(qq>1?'　'+qq+' 個 ≈ <b>NT$'+fmt(Math.round(yy*rr)*qq)+'</b>':''):yy>0?'填匯率就會自動換算台幣':'價格可以先不填，之後再補';};
+  [y,r,q].forEach(e=>e.addEventListener('input',upd));upd();
+  let note='';const nt=document.createElement('p');nt.className='hint';nt.style.margin='-6px 0 12px';out.after(nt);
+  r.addEventListener('input',()=>{r.dataset.touched=1;nt.textContent='';});
+  if(r.dataset.auto){nt.textContent='正在抓今天的匯率…';getLive().then(v=>{if(r.dataset.touched)return;r.value=v;upd();nt.textContent='今天的日幣匯率（自動抓的），買到時會再更新成當天匯率';},()=>{nt.textContent=r.value?'抓不到今天的匯率，先用這趟設定的':'抓不到今天的匯率，請手動輸入';});}
+  const tp=sh.querySelector('[name=trip]');if(tp)tp.addEventListener('change',()=>{const tr=tripRate(tp.value);if(tr&&!liveRate&&!r.dataset.touched){r.value=tr;upd();}});
+}
+function storeUX(sh){const sel=sh.querySelector('[name=store]'),f=sh.querySelector('#newStore');const sync=()=>{f.hidden=sel.value!=='__new';if(!f.hidden)f.querySelector('input').focus();};sel.addEventListener('change',sync);f.hidden=true;}
+const readStore=sh=>{const v=sh.querySelector('[name=store]').value;return v==='__new'?sh.querySelector('[name=storeNew]').value.trim():v;};
+const tripOpts=cur=>S.trips.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===cur?' selected':'')+'>'+esc(t.name)+'</option>').join('');
+
+function cropper(src){
+  return new Promise(res=>{
+    const im=new Image();im.onload=()=>{
+      const bg=document.createElement('div');bg.className='crop-bg';
+      bg.innerHTML='<div class="crop" role="dialog" aria-modal="true"><h3>裁切照片</h3><canvas width="600" height="600"></canvas><input type="range" min="1" max="4" step="0.01" value="1" aria-label="放大"><p class="hint" style="margin:0 0 10px">拖曳照片調整位置，拉桿可以放大。卡片會顯示正方形的這一塊。</p><div class="acts"><button type="button" class="btn" data-c="no">取消</button><span class="sp"></span><button type="button" class="btn pri" data-c="ok">套用裁切</button></div></div>';
+      document.body.appendChild(bg);
+      const cv=bg.querySelector('canvas'),x=cv.getContext('2d'),zr=bg.querySelector('input');let z=1,ox=0,oy=0;const N=600;
+      const base=Math.max(N/im.width,N/im.height);
+      const draw=()=>{const s=base*z,w=im.width*s,h=im.height*s,mx=(w-N)/2,my=(h-N)/2;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));
+        x.fillStyle='#fff';x.fillRect(0,0,N,N);x.drawImage(im,(N-w)/2+ox,(N-h)/2+oy,w,h);};
+      draw();zr.oninput=()=>{z=+zr.value;draw();};
+      let d=null;cv.onpointerdown=e=>{d={x:e.clientX,y:e.clientY,ox,oy};cv.setPointerCapture(e.pointerId);};
+      cv.onpointermove=e=>{if(!d)return;const k=N/cv.getBoundingClientRect().width;ox=d.ox+(e.clientX-d.x)*k;oy=d.oy+(e.clientY-d.y)*k;draw();};
+      cv.onpointerup=cv.onpointercancel=()=>{d=null;};
+      bg.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;
+        if(b.dataset.c==='no'){bg.remove();res(null);return;}
+        const out=document.createElement('canvas'),M=1200;out.width=out.height=M;const ox2=out.getContext('2d'),s=base*z*M/N,w=im.width*s,h=im.height*s;
+        ox2.fillStyle='#fff';ox2.fillRect(0,0,M,M);ox2.drawImage(im,(M-w)/2+ox*M/N,(M-h)/2+oy*M/N,w,h);
+        out.toBlob(bl=>{bg.remove();res(bl);},'image/jpeg',.86);};
+    };
+    im.onerror=()=>{toast('這張照片讀不到');res(null);};im.src=src;
+  });
+}
+async function setItemImg(i,blob,sh,lb){
+  const old=i.img;
+  const a=await assets.upload(blob);await db.collection('items').doc(i.id).update({img:a.id});i.img=a.id;
+  const u=URL.createObjectURL(blob);let bg=sh.querySelector('img.big');
+  if(!bg){bg=document.createElement('img');bg.className='big';bg.alt='';lb.before(bg);}
+  bg.removeAttribute('data-fid');bg.src=u;
+  if(old&&old!==a.id){try{await assets.delete(old);}catch(e){}}
+}
+function compress(file){
+  return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{const m=1400,s=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      let q=.82;const go=()=>c.toBlob(b=>{if(!b)return rej();if(b.size>650000&&q>.45){q-=.12;go();}else res(b);},'image/jpeg',q);go();};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej();};img.src=url;});
+}
+function addSheet(){
+  if(!S.trips.length){tripSheet(null);return;}
+  openSheet(head('上傳商品')+
+    '<label class="drop"><input type="file" id="files" accept="image/*" multiple><span><b style="font-weight:500;font-size:17px">選截圖或照片</b><br><span class="hint" style="margin:0">可以一次選很多張，一張就是一件</span></span></label>'+
+    '<div class="thumbs" id="thumbs"></div>'+
+    '<label class="field"><span>哪一趟</span><select name="trip">'+tripOpts(S.trip)+'</select></label>'+
+    '<div class="field"><span>放在哪裡</span></div>'+segHTML('status',[['idea','口袋名單'],['buy','已接單（有人訂了）']],S.tab==='idea'?'idea':'buy')+
+    '<label class="field"><span>在哪買</span><select name="store">'+storeOpts(S.store||lsGet('tochu-store')||STORES[0])+'</select></label>'+
+    '<div class="row3"><label class="field" id="yenF"><span>日幣單價</span><input name="yen" type="number" inputmode="decimal" min="0" placeholder="例如 1580" value="'+''+'"></label>'+
+    '<label class="field"><span>匯率</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(tripRate(S.trip))+'" data-auto="1"></label>'+
+    '<label class="field"><span>代購數量</span><input name="qty" type="number" inputmode="numeric" min="1" value="'+1+'"></label></div>'+
+    '<div class="twd" id="twdP"></div>'+
+    '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew" placeholder="例如 Calbee+、AEON"></label>'+
+    '<p class="hint" id="multiH" hidden>一次傳很多張時，名稱和價格之後再點每一件補上。</p>'+
+    '<label class="field" id="nameF"><span>商品名稱（可不填）</span><input name="name" placeholder="例如 合利他命 EX Plus"></label>'+
+    '<label class="field"><span>備註（可不填）</span><textarea name="note" placeholder="口味、尺寸、為什麼覺得好賣…"></textarea></label>'+
+    '<div class="acts"><button type="button" class="btn" data-x>取消</button><span class="sp"></span><button type="button" class="btn pri" id="save">加進清單</button></div>',
+  sh=>{
+    segUX(sh);storeUX(sh);priceUX(sh);
+    const inp=sh.querySelector('#files');let fs=[];
+    const show=()=>{sh.querySelector('#thumbs').innerHTML=fs.map(f=>'<img alt="" src="'+URL.createObjectURL(f)+'">').join('');sh.querySelector('#nameF').hidden=fs.length>1;sh.querySelector('#yenF').hidden=fs.length>1;sh.querySelector('#multiH').hidden=fs.length<2;
+      sh.querySelector('#save').textContent=fs.length>1?'加進清單（'+fs.length+' 件）':'加進清單';};
+    inp.addEventListener('change',()=>{fs=[...inp.files].filter(f=>/^image\//.test(f.type));show();});
+    const dz=sh.querySelector('.drop');dz.addEventListener('dragover',e=>e.preventDefault());dz.addEventListener('drop',e=>{e.preventDefault();fs=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));show();});
+    sh.querySelector('#save').onclick=async e=>{
+      const trip=sh.querySelector('[name=trip]').value,status=segVal(sh,'status'),store=readStore(sh);
+      const yen=fs.length>1?0:num(sh.querySelector('[name=yen]').value),rate=num(sh.querySelector('[name=rate]').value),name=fs.length>1?'':sh.querySelector('[name=name]').value.trim(),note=sh.querySelector('[name=note]').value.trim(),qty=Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1);
+      if(!store){toast('請填店家');return;}
+      if(!fs.length&&!name){toast('請選照片，或至少寫商品名稱');return;}
+      if(fs.length&&!assets){toast('你的帳號現在不能上傳照片，可以先只寫名稱');return;}
+      e.target.disabled=true;e.target.textContent='上傳中…';
+      lsSet('tochu-store',store);
+      let ok=0;const base=Date.now(),list=fs.length?fs:[null];
+      const tr=S.trips.find(t=>t.id===trip);let seq=Math.max(num(tr&&tr.seq),0,...S.items.filter(i=>i.trip===trip).map(i=>{const n=codeN(i);return n<1e9?n:0;}));
+      for(let k=0;k<list.length;k++){
+        try{let img='';if(list[k]){const b=await compress(list[k]);const a=await assets.upload(b);img=a.id;}
+          const code=codeFmt(seq+1);await db.collection('items').doc().set({trip,code,status,store,name,note,qty,yen,rate,img,ts:base+k});seq++;ok++;
+          e.target.textContent='上傳中… '+ok+' / '+list.length;
+        }catch(err){toast('第 '+(k+1)+' 張沒有成功，已略過');}
+      }
+      if(ok&&tr){try{await db.collection('trips').doc(trip).update({seq});}catch(e){}}
+      closeSheet();S.trip=trip;S.tab=status;S.who='';S.store='';render();toast(ok?'已加入 '+ok+' 件':'沒有加進去，請再試一次');
+    };
+  });
+}
+function viewSheet(id){
+  const i=S.items.find(x=>x.id===id);if(!i)return;const big=imgTag(i.img,'big');
+  openSheet(head((i.code?i.code+' ':'')+(i.name||i.store||'商品'))+big+
+    '<div class="acts" style="margin:-4px 0 14px"><label class="btn sm repl" style="flex:1;position:relative">'+(i.img?'換一張照片':'加上照片')+'<input type="file" id="repl" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>'+
+    (i.img?'<button type="button" class="btn sm" id="cropBtn" style="flex:1">裁切照片</button>':'')+'</div>'+
+    '<div class="field"><span>狀態</span></div>'+segHTML('status',ST.map(s=>[s[0],s[1]]),stOf(i))+
+    '<label class="field"><span>在哪買</span><select name="store">'+storeOpts(i.store)+'</select></label>'+
+    '<div class="row3"><label class="field" id="yenF"><span>日幣單價</span><input name="yen" type="number" inputmode="decimal" min="0" placeholder="例如 1580" value="'+(num(i.yen)>0?esc(i.yen):'')+'"></label>'+
+    '<label class="field"><span>匯率</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(num(i.rate)>0?i.rate:tripRate(i.trip))+'"></label>'+
+    '<label class="field"><span>代購數量</span><input name="qty" type="number" inputmode="numeric" min="1" value="'+esc(i.qty||1)+'"></label></div>'+
+    '<div class="twd" id="twdP"></div>'+
+    '<div class="row"><label class="field"><span>自訂售價（空白＝照公式）</span><input name="price" type="number" inputmode="numeric" min="0" value="'+(num(i.price)>0?esc(i.price):'')+'"></label><label class="field"><span>實際買到幾個（空白＝全買到）</span><input name="got" type="number" inputmode="numeric" min="0" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div><p class="hint" id="pHint"></p>'+
+    '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
+    '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
+    '<label class="field"><span>備註</span><textarea name="note">'+esc(i.note)+'</textarea></label>'+
+    (S.trips.length>1?'<label class="field"><span>哪一趟</span><select name="trip">'+tripOpts(i.trip)+'</select></label>':'')+
+    '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
+  sh=>{
+    segUX(sh);storeUX(sh);priceUX(sh);
+    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]');const up=()=>{const f=priceOf({yen:num(yi.value),trip:i.trip});const q=ordQ(i);ph.textContent=(f?'照公式售價 NT$'+fmt(f)+'（日幣 × 報價匯率 ＋ 代購費，進位到十元）':'填日幣就會算出公式售價')+(q?'｜客人已喊 '+q+' 個':'');};yi.addEventListener('input',up);up();}
+    const rf=sh.querySelector('#repl');rf.addEventListener('change',async()=>{
+      const f=rf.files[0];if(!f||!/^image\//.test(f.type))return;
+      if(!assets){toast('你的帳號現在不能上傳照片');return;}
+      const lb=rf.closest('.acts');const t=rf.closest('label');t.firstChild.textContent='上傳中…';
+      try{const b=await compress(f);await setItemImg(i,b,sh,lb);t.firstChild.textContent='換一張照片';toast('照片換好了');}
+      catch(e){t.firstChild.textContent='換一張照片';toast('沒有換成功，請再試一次');}
+      rf.value='';
+    });
+    const cb=sh.querySelector('#cropBtn');if(cb)cb.onclick=async()=>{
+      if(!assets){toast('你的帳號現在不能改照片');return;}
+      const im=sh.querySelector('img.big');const src=im&&im.src;if(!src){toast('照片還在讀取，等一下再試');return;}
+      const bl=await cropper(src);if(!bl)return;
+      cb.textContent='儲存中…';cb.disabled=true;
+      try{await setItemImg(i,bl,sh,cb.closest('.acts'));toast('裁切好了');}catch(e){toast('沒有存成功，請再試一次');}
+      cb.textContent='裁切照片';cb.disabled=false;
+    };
+    sh.querySelector('#save').onclick=async()=>{
+      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
+      const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
+      {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);}
+      if(!v.store){toast('店家不能空白');return;}
+      try{await db.collection('items').doc(id).update(v);closeSheet();toast('已儲存');}catch(e){toast('沒有存到，你可能沒有編輯權限');}
+    };
+    const d=sh.querySelector('#del');d.onclick=async()=>{if(!d.dataset.arm){d.dataset.arm=1;d.textContent='再按一次確定';d.classList.add('warn');return;}await removeItems([i]);closeSheet();};
+  });
+}
+function tripSheet(id){
+  const t=id?S.trips.find(x=>x.id===id):null,n=id?S.items.filter(i=>i.trip===id).length:0;
+  openSheet(head(id?'編輯這趟':'新的旅行')+
+    '<label class="field"><span>旅行名稱</span><input name="name" value="'+esc(t?t.name:'')+'" placeholder="例如 2026/12 沖繩"></label>'+
+    '<div class="field"><span>這趟誰負責代購</span></div>'+segHTML('buyer',PEOPLE.map(x=>[x,x]),t&&t.buyer?t.buyer:(me()||PEOPLE[0]))+
+    '<label class="field"><span>這趟的匯率（1 日幣 = 幾台幣，新增商品時會自動帶入）</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(t&&num(t.rate)>0?t.rate:'')+'"></label>'+
+    '<div class="acts" style="margin:-4px 0 12px"><button type="button" class="btn sm" id="liveRate">抓今天的匯率</button><span class="hint" id="liveMsg" style="margin:0;align-self:center"></span></div>'+
+    (id&&n?(()=>{const busy=S.items.some(i=>i.trip===id&&stOf(i)!=='idea');
+      return '<div class="field"><span>商品編號</span></div><div class="acts" style="margin:-4px 0 6px"><button type="button" class="btn" id="renum"'+(busy?' disabled':'')+'>重新編號（A01 起連號）</button></div>'+
+        '<p class="hint">'+(busy?'這趟已經有接單或買到的商品，客人是照編號喊單的，所以不能再重新編號。':'照現在的順序重新排成 A01、A02⋯⋯，只能在還沒有人接單時用。試算表裡的編號要記得跟著改。')+'</p>';})():'')+
+    '<div class="acts">'+(id?'<button type="button" class="btn" id="del">刪除這趟</button>':'<button type="button" class="btn" data-x>取消</button>')+'<span class="sp"></span><button type="button" class="btn pri" id="save">'+(id?'儲存':'建立')+'</button></div>'+
+    (id&&n?'<p class="hint" style="margin-top:10px">這趟還有 '+n+' 件商品，要先刪掉或移到別趟才能刪除旅行。</p>':''),
+  sh=>{
+    segUX(sh);const inp=sh.querySelector('[name=name]');inp.focus();
+    const rn=sh.querySelector('#renum');if(rn)rn.onclick=async()=>{
+      const its=S.items.filter(i=>i.trip===id);
+      if(its.some(i=>stOf(i)!=='idea')){toast('已經有接單的商品，不能重新編號');return;}
+      if(!rn.dataset.arm){rn.dataset.arm=1;rn.textContent='再按一次確定重新編號';rn.classList.add('warn');return;}
+      rn.disabled=true;rn.textContent='編號中…';
+      const ord=its.slice().sort((a,b)=>codeN(a)-codeN(b)||(a.ts||0)-(b.ts||0));let ch=0;
+      try{for(let k=0;k<ord.length;k++){const c=codeFmt(k+1);if(ord[k].code!==c){await db.collection('items').doc(ord[k].id).update({code:c});ch++;}}
+        await db.collection('trips').doc(id).update({seq:ord.length});closeSheet();toast(ch?'已重新編號 '+ch+' 件，現在是 A01–'+codeFmt(ord.length):'本來就是連號了');}
+      catch(e){toast('有些沒改到，你可能沒有編輯權限');rn.disabled=false;}
+    };
+    if(!id)getLive().then(v=>{const r=sh.querySelector('[name=rate]');if(r&&!r.value){r.value=v;sh.querySelector('#liveMsg').textContent='已自動帶入今天的匯率';}}).catch(()=>{});
+    sh.querySelector('#liveRate').onclick=()=>{const m=sh.querySelector('#liveMsg');m.textContent='查詢中…';
+      fetch('https://open.er-api.com/v6/latest/JPY').then(r=>r.json()).then(d=>{const v=d&&d.rates&&d.rates.TWD;if(!v)throw 0;sh.querySelector('[name=rate]').value=Math.round(v*10000)/10000;m.textContent='今天的市場匯率，按儲存才會套用';}).catch(()=>{m.textContent='現在查不到，請手動輸入';});};
+    sh.querySelector('#save').onclick=async()=>{
+      const name=inp.value.trim(),rate=num(sh.querySelector('[name=rate]').value),buyer=segVal(sh,'buyer');if(!name){toast('請填旅行名稱');return;}
+      try{if(id)await db.collection('trips').doc(id).update({name,rate,buyer});
+        else{const ref=db.collection('trips').doc();await ref.set({name,rate,buyer,ts:Date.now()});S.trip=ref.id;S.tab='idea';}
+        closeSheet();render();toast(id?'已儲存':'已建立「'+name+'」');}catch(e){toast('沒有存到，你可能沒有編輯權限');}
+    };
+    const d=sh.querySelector('#del');if(d)d.onclick=async()=>{
+      if(n){toast('這趟還有商品，先清空才能刪');return;}
+      if(!d.dataset.arm){d.dataset.arm=1;d.textContent='再按一次確定';d.classList.add('warn');return;}
+      try{await db.collection('trips').doc(id).delete();S.trip='';closeSheet();toast('已刪除');}catch(e){toast('刪不掉，你可能沒有權限');}
+    };
+  });
+}
+async function setStatus(id,v){const ch={status:v};if(v==='done'){ch.boughtAt=Date.now();try{ch.rate=await Promise.race([getLive(),new Promise((_,j)=>setTimeout(j,2500))]);}catch(e){}}try{await db.collection('items').doc(id).update(ch);}catch(e){toast('沒有改到，你可能沒有編輯權限');}}
+async function removeItems(arr){
+  let ok=0;for(const i of arr){try{await db.collection('items').doc(i.id).delete();ok++;if(i.img&&assets){try{await assets.delete(i.img);}catch(e){}}}catch(e){}}
+  toast(ok===arr.length?'已刪除 '+ok+' 件':'有 '+(arr.length-ok)+' 件刪不掉（可能沒有權限）');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-trip],#addTrip,#editTrip,[data-tab],[data-who],[data-store],[data-to],[data-view]');if(!b||b.closest('.sheet'))return;
+  if(b.id==='addTrip'){tripSheet(null);return;}
+  if(b.id==='editTrip'){tripSheet(S.trip);return;}
+  if(b.dataset.trip!=null){S.trip=b.dataset.trip;S.who='';S.store='';S.sel=false;S.pick={};render();return;}
+  if(b.dataset.tab){S.tab=b.dataset.tab;S.store='';S.pick={};S.delArm=false;render();return;}
+  if(b.dataset.who!=null){S.who=b.dataset.who;S.store='';render();return;}
+  if(b.dataset.store!=null){S.store=b.dataset.store;render();return;}
+  if(b.dataset.to){e.stopPropagation();setStatus(b.dataset.id,b.dataset.to);toast(b.dataset.to==='done'?'買到了！':'移到「已接單」');return;}
+  if(b.dataset.view){if(S.sel){const k=b.dataset.view;if(S.pick[k])delete S.pick[k];else S.pick[k]=1;S.delArm=false;render();}else viewSheet(b.dataset.view);}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.view&&!e.target.closest('.sheet'))e.target.click();});
+$('addBtn').onclick=()=>S.view==='list'?addSheet():S.view==='orders'?(window.ORD&&ORD.add()):fundSheet(null);
+$('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;S.view=b.dataset.view;lsSet('tochu-view',S.view);S.sel=false;S.pick={};render();window.scrollTo(0,0);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ff],[data-fund]');if(!b||b.closest('.sheet'))return;if(b.dataset.ff!=null){S.fFilter[S.view]=b.dataset.ff;render();}else fundSheet(b.dataset.fund);});
+S.view=['myship','fund','orders','settle'].includes(lsGet('tochu-view'))?lsGet('tochu-view'):'list';
+$('selBtn').onclick=()=>{S.sel=!S.sel;S.pick={};S.delArm=false;render();};
+$('selAll').onclick=()=>{S.pick={};shown().forEach(i=>S.pick[i.id]=1);S.delArm=false;render();};
+$('selMove').onclick=()=>{
+  const ids=Object.keys(S.pick);if(!ids.length)return;
+  openSheet(head('把 '+ids.length+' 件移到…')+ST.filter(s=>s[0]!==S.tab).map(s=>'<button type="button" class="btn" data-mv="'+s[0]+'" style="width:100%;margin-bottom:8px">'+s[1]+'</button>').join('')+
+    (S.trips.length>1?'<label class="field" style="margin-top:8px"><span>或移到別趟旅行</span><select name="trip"><option value="">（不換）</option>'+tripOpts('')+'</select></label><button type="button" class="btn pri" id="mvTrip" style="width:100%">移過去</button>':''),
+  sh=>{
+    sh.addEventListener('click',async e=>{const b=e.target.closest('[data-mv]');if(!b)return;for(const id of ids)await setStatus(id,b.dataset.mv);closeSheet();S.sel=false;S.pick={};render();toast('已移到「'+STN[b.dataset.mv]+'」');});
+    const mt=sh.querySelector('#mvTrip');if(mt)mt.onclick=async()=>{const t=sh.querySelector('[name=trip]').value;if(!t)return;for(const id of ids){try{await db.collection('items').doc(id).update({trip:t});}catch(e){}}closeSheet();S.sel=false;S.pick={};render();toast('已移過去');};
+  });
+};
+$('selDel').onclick=async()=>{if(!S.delArm){S.delArm=true;render();return;}const arr=S.items.filter(i=>S.pick[i.id]);S.sel=false;S.pick={};S.delArm=false;render();await removeItems(arr);};
+$('copyBtn').onclick=()=>{
+  const g={},trip=S.trips.find(t=>t.id===S.trip);
+  tripItems().filter(i=>stOf(i)==='buy').forEach(i=>{(g[i.store]=g[i.store]||[]).push(i);});
+  const t=(trip?trip.name+(trip.buyer?'（'+trip.buyer+' 代購）':'')+' 接單清單\n\n':'')+Object.keys(g).map(s=>'【'+s+'】\n'+g[s].map(i=>'☐ '+(i.code?i.code+' ':'')+(i.name||'（看圖）')+(needOf(i)>1?' ×'+needOf(i):'')+(num(i.yen)>0?'｜¥'+fmt(num(i.yen))+(twdOf(i)?'（≈NT$'+fmt(twdOf(i))+'）':''):'')+(i.note?'｜'+i.note:'')).join('\n')).join('\n\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('已複製，可以貼到 LINE 或備忘錄'),()=>openSheet(head('文字清單')+'<label class="field"><span>長按全選後複製</span><textarea style="min-height:300px">'+esc(t)+'</textarea></label>'));
+};
+
+window.TC={S,esc,num,fmt,toast,openSheet,closeSheet,head,segHTML,segUX,segVal,tripOpts,imgTag,codeN,stOf,todayISO,priceOf,ordQ,needOf,me,setStatus,render:()=>render(),people:()=>PEOPLE,fileCache:()=>fileCache,get db(){return db;}};
+/* ---------- connect ---------- */
+render();
+function demoDb(){
+  const data={trips:{},items:{},fund:{}},subs={trips:[],items:[],fund:[]};let n=0;
+  const snap=c=>({docs:Object.keys(data[c]).map(id=>({id,data:()=>data[c][id]}))});
+  const fire=c=>subs[c].forEach(f=>f(snap(c)));
+  return {data,collection:c=>({doc:id=>{id=id||('d'+(++n));return {id,
+    set:async v=>{data[c][id]=Object.assign({},v);fire(c);},
+    update:async v=>{Object.assign(data[c][id],v);fire(c);},
+    delete:async()=>{delete data[c][id];fire(c);}};},
+    onSnapshot:f=>{subs[c].push(f);setTimeout(()=>f(snap(c)),0);}})};
+}
+function pic(kind,bg,fg,label){
+  const shapes={
+    box:'<rect x="40" y="52" width="120" height="104" rx="8" fill="'+fg+'"/><rect x="40" y="52" width="120" height="26" rx="8" fill="#fff" opacity=".35"/>',
+    bottle:'<rect x="78" y="34" width="44" height="22" rx="6" fill="#2F3A2B"/><rect x="62" y="56" width="76" height="110" rx="22" fill="'+fg+'"/><rect x="72" y="92" width="56" height="40" rx="6" fill="#fff" opacity=".8"/>',
+    bag:'<path d="M48 54h104l-8 112H56z" fill="'+fg+'"/><path d="M48 54l10-14h84l10 14" fill="#fff" opacity=".35"/><circle cx="100" cy="104" r="22" fill="#fff" opacity=".8"/>',
+    tube:'<rect x="56" y="40" width="88" height="96" rx="10" fill="'+fg+'"/><path d="M56 136h88l-18 26H74z" fill="'+fg+'" opacity=".8"/><rect x="88" y="162" width="24" height="12" rx="3" fill="#2F3A2B"/>',
+    can:'<rect x="62" y="44" width="76" height="124" rx="14" fill="'+fg+'"/><ellipse cx="100" cy="46" rx="38" ry="9" fill="#fff" opacity=".5"/><rect x="62" y="96" width="76" height="24" fill="#fff" opacity=".75"/>',
+    tart:'<ellipse cx="100" cy="132" rx="66" ry="22" fill="#C9A46A"/><path d="M40 128q60-56 120 0" fill="'+fg+'"/><ellipse cx="100" cy="128" rx="60" ry="14" fill="'+fg+'"/>'};
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="'+bg+'"/>'+shapes[kind]+
+    '<text x="100" y="190" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#2F3A2B">'+label+'</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function startDemo(){
+  const d=demoDb();db=d;
+  assets={upload:f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r({id:fr.result});fr.readAsDataURL(f);}),delete:async()=>{}};
+  const now=Date.now();
+  d.data.trips={oki:{name:'2026/12 沖繩',buyer:'佳文',rate:0.21,ts:now},tyo:{name:'2027/02 東京',buyer:'瑀恩',rate:0.21,ts:now-1}};
+  const Y=[1080,1296,5980,580,1580,1800,398,1650,3300,980,1188,550];
+  const I=[
+    ['oki','佳文','buy','伴手禮店','雪鹽金楚糕 12 入',3,'機場也有，但市區比較便宜',pic('box','#F3E6CF','#7FB3C8','ちんすこう')],
+    ['oki','佳文','buy','伴手禮店','紅芋塔 6 入',4,'',pic('tart','#F3E6CF','#9C6BA8','紅いもタルト')],
+    ['oki','佳文','buy','藥妝店','合利他命 EX Plus 270 錠',2,'藥妝店比唐吉訶德便宜',pic('bottle','#E8EEF0','#C94F3D','EX PLUS')],
+    ['oki','佳文','idea','超市','沖繩黑糖 塊狀',5,'不知道會不會有人買？',pic('bag','#F1EADC','#6B4A33','黒糖')],
+    ['oki','佳文','done','唐吉訶德','蒸氣眼罩 12 片',2,'',pic('box','#EDE6F2','#B98BC2','HOT EYE')],
+    ['oki','瑀恩','buy','唐吉訶德','ORION 啤酒杯',2,'限定款，易碎要包好',pic('can','#E3EEF6','#2F5E9E','ORION')],
+    ['oki','瑀恩','buy','超市','Calbee 薯條 沖繩鹽味',6,'',pic('bag','#FBEFD6','#E2A23B','じゃがポックル')],
+    ['oki','瑀恩','idea','藥妝店','Biore 防曬 限定版',3,'先看看網路上有沒有人問',pic('tube','#EAF3F0','#4CA6A0','UV')],
+    ['oki','瑀恩','idea','百貨・專櫃','琉球玻璃杯',1,'很重，看行李空間',pic('can','#E6F1F4','#5FA8C8','琉球ガラス')],
+    ['oki','瑀恩','done','超市','海葡萄 常溫包',4,'',pic('bag','#E6F1E2','#5E8B4E','海ぶどう')],
+    ['tyo','瑀恩','idea','百貨・專櫃','東京香蕉蛋糕',4,'',pic('box','#FBF2D2','#E6C64A','東京ばな奈')],
+    ['tyo','佳文','idea','文具・雜貨','限定紙膠帶',10,'',pic('can','#F4E9E4','#D98C7A','MT')]];
+  const cnt={};I.forEach((x,k)=>{cnt[x[0]]=(cnt[x[0]]||0)+1;d.data.items['s'+k]={code:codeFmt(cnt[x[0]]),trip:x[0],status:x[2],store:x[3],name:x[4],qty:x[5],note:x[6],img:x[7],yen:k===8?0:Y[k],rate:0.21,ts:now-k*1000};});
+  S.trip='oki';
+  [['2026-12-10','in',2000,'佳文','','兩人各匯 1,000 當備用金'],['2026-12-12','out',450,'瑀恩','','買包材：破壞袋、泡泡紙'],['2026-12-28','myship',3250,'佳文','oki','第 1 批撥款，3 筆訂單'],['2027-01-05','myship',1740,'佳文','oki','第 2 批撥款'],['2027-02-20','myship',2680,'瑀恩','tyo','東京第 1 批撥款'],['2027-01-06','in',1000,'佳文','oki','沖繩這趟提撥一點當備用金']]
+    .forEach((x,k)=>{d.data.fund['f'+k]={date:x[0],type:x[1],amount:x[2],who:x[3],trip:x[4],note:x[5],ts:now+k};});
+  d.collection('fund').onSnapshot(s=>{S.fund=s.docs.map(x=>Object.assign({},x.data(),{id:x.id}));render();});
+  d.collection('trips').onSnapshot(s=>{S.trips=s.docs.map(x=>Object.assign({},x.data(),{id:x.id}));render();});
+  d.collection('items').onSnapshot(s=>{S.items=s.docs.map(x=>Object.assign({},x.data(),{id:x.id}));render();});
+  $('notice').textContent='這是範例頁，裡面都是假資料，可以隨便點、打勾、上傳；重新整理就會回到原樣，不會影響你們真的清單。';
+  $('notice').style.background='#F5F0E5';
+}
+/* ---------- Firebase ---------- */
+const fileCache={};
+function fbDb(FB){
+  return {collection:c=>({
+    doc:id=>{const ref=id?FB.doc(FB.fs,c,id):FB.doc(FB.collection(FB.fs,c));return {id:ref.id,set:v=>FB.setDoc(ref,v),update:v=>FB.updateDoc(ref,v),delete:()=>FB.deleteDoc(ref)};},
+    onSnapshot:(f,err)=>FB.onSnapshot(FB.collection(FB.fs,c),f,err)})};
+}
+function fbAssets(FB){
+  const toData=b=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(b);});
+  return {
+    upload:async b=>{const data=await toData(b);if(data.length>950000)throw new Error('too-big');const ref=FB.doc(FB.collection(FB.fs,'files'));await FB.setDoc(ref,{data,ts:Date.now()});fileCache[ref.id]=data;return {id:ref.id};},
+    delete:id=>FB.deleteDoc(FB.doc(FB.fs,'files',id))};
+}
+function loadImg(el){
+  const id=el.dataset.fid;if(!id||el.dataset.loading)return;
+  if(fileCache[id]){el.src=fileCache[id];return;}
+  el.dataset.loading=1;
+  window.FB.getDoc(window.FB.doc(window.FB.fs,'files',id)).then(d=>{const v=d.exists()?d.data().data:'';if(v&&/^data:image\//.test(v)){fileCache[id]=v;el.src=v;}}).catch(()=>{}).finally(()=>{delete el.dataset.loading;});
+}
+new MutationObserver(()=>{if(window.FB)document.querySelectorAll('img[data-fid]:not([src])').forEach(loadImg);}).observe(document.body,{childList:true,subtree:true});
+
+let unsub=[];
+function gate(msg,showLogin,showSwitch){
+  $('gate').hidden=!msg;$('gateMsg').textContent=msg||'';$('loginBtn').hidden=!showLogin;$('switchBtn').hidden=!showSwitch;
+  if(msg){$('main').hidden=true;$('addBtn').hidden=true;$('trips').hidden=true;$('notice').hidden=true;}else $('trips').hidden=false;
+}
+window.APP={
+  onAuth(u){
+    if(window.__DEMO||location.hash==='#demo')return;
+    const FB=window.FB;PEOPLE=(FB.people&&FB.people.length)?FB.people:PEOPLE;unsub.forEach(f=>{try{f();}catch(e){}});unsub=[];S.ready=0;
+    if(!u){db=null;S.trips=[];S.items=[];gate('用你的 Google 帳號登入',true,false);return;}
+    const em=String(u.email||'').toLowerCase(),name=(FB.members||{})[em];
+    if(!name){gate('這個帳號（'+em+'）沒有權限。請換成佳文或瑀恩的 Google 帳號。',false,true);return;}
+    gate('');lsSet('tochu-me',name);$('whoami').textContent=name;$('outBtn').hidden=false;
+    db=fbDb(FB);assets=fbAssets(FB);
+    $('notice').hidden=false;$('notice').textContent='讀取中…';
+    const t=setTimeout(()=>{$('notice').textContent='讀取有點久，網路不穩的話等一下會自己出現。';},10000);
+    let got={};
+    const done=()=>{if(got.t&&got.i){S.ready=1;clearTimeout(t);$('notice').hidden=!!(S.trips.length||S.items.length);$('notice').textContent='先按上面的「＋ 新的旅行」建立第一份清單。';render();}};
+    const fail=e=>{clearTimeout(t);$('notice').hidden=false;$('notice').textContent='讀不到清單（'+(e&&e.code||'錯誤')+'），請重新整理，或確認 Firebase 的權限規則已經發布。';};
+    unsub.push(db.collection('trips').onSnapshot(s=>{S.trips=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));got.t=1;done();},fail));
+    unsub.push(db.collection('items').onSnapshot(s=>{S.items=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));got.i=1;done();},fail));
+    unsub.push(db.collection('fund').onSnapshot(s=>{S.fund=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render();},()=>{}));
+    if(window.ORD)ORD.subscribe(db,unsub);
+  },
+  authError(e){if(e&&e.code&&!/popup-closed|cancelled-popup/.test(e.code))$('gateMsg').textContent='登入沒有成功（'+e.code+'），請再試一次。';},
+  configError(){gate('網站還沒設定好：請在 config.js 填入你的 Firebase 設定。',false,false);}
+};
+$('loginBtn').onclick=()=>{$('gateMsg').textContent='登入中…';window.FB.login().catch(e=>APP.authError(e));};
+$('switchBtn').onclick=()=>window.FB.logout();
+$('outBtn').onclick=()=>window.FB.logout();
+if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
+else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
+}
+</script>
+<script src="orders.js?v=1"></script>
+<script>
+/* one-time import from the old Claude version: open the site with #import */
+(function(){
+  function panel(){
+    if(document.getElementById('impP'))return;
+    const p=document.createElement('div');p.id='impP';
+    p.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;max-width:520px;margin:0 auto;background:#F5F0E5;border:2px solid #52634A;border-radius:18px;padding:16px;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);font-size:15px';
+    p.innerHTML='<b style="font-size:17px">匯入舊網站的資料</b><p style="margin:6px 0 10px">先在上面用 Google 登入，再選從舊網站匯出的 <b>tochu-匯出.json</b>。</p><input type="file" id="impF" accept=".json,application/json" style="font-size:15px"><p id="impS" style="margin:10px 0 0;color:#5E6857"></p><button type="button" id="impX" style="margin-top:10px;min-height:40px;padding:6px 14px;border-radius:12px;border:1.5px solid #D9CFBB;background:#fff">關閉</button>';
+    document.body.appendChild(p);
+    const S=t=>document.getElementById('impS').textContent=t;
+    document.getElementById('impX').onclick=()=>{p.remove();history.replaceState(null,'',location.pathname);};
+    document.getElementById('impF').onchange=async e=>{
+      const f=e.target.files[0];if(!f)return;
+      const FB=window.FB;if(!FB){S('網站還沒準備好，等幾秒再選一次。');return;}
+      let d;try{d=JSON.parse(await f.text());}catch(err){S('這個檔案讀不懂，確認是舊網站匯出的 json。');return;}
+      const strip=o=>{const x=Object.assign({},o);delete x.id;return x;};
+      try{
+        for(const t of d.trips||[]){const x=strip(t);if(!x.buyer)x.buyer='佳文';await FB.setDoc(FB.doc(FB.fs,'trips',t.id),x);}
+        let n=0;const items=d.items||[];
+        for(const i of items){const x=strip(i);
+          if(x.img&&/^data:image\//.test(x.img)){const fid='m_'+i.id;await FB.setDoc(FB.doc(FB.fs,'files',fid),{data:x.img,ts:Date.now()});x.img=fid;}
+          await FB.setDoc(FB.doc(FB.fs,'items',i.id),x);n++;S('搬移中… '+n+' / '+items.length);}
+        for(const r of d.fund||[])await FB.setDoc(FB.doc(FB.fs,'fund',r.id),strip(r));
+        S('完成！搬了 '+(d.trips||[]).length+' 趟旅行、'+n+' 件商品。可以按「關閉」了。');
+      }catch(err){S('搬到一半失敗了：'+(err&&err.code||err&&err.message||err)+'。請確認已經用 Google 登入，再選一次檔案（重選不會重複）。');}
+    };
+  }
+  const chk=()=>{if(location.hash==='#import')panel();};
+  window.addEventListener('hashchange',chk);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',chk);else chk();
+})();
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { FIREBASE_CONFIG, MEMBERS } from '../config.js';
+if (!FIREBASE_CONFIG.apiKey || /貼上/.test(FIREBASE_CONFIG.apiKey)) { window.APP && APP.configError(); throw new Error('Firebase config missing'); }
+const cfg = Object.assign({}, FIREBASE_CONFIG);
+if (/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) cfg.authDomain = location.hostname;
+const app = initializeApp(cfg);
+const auth = getAuth(app);
+let fs;
+try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch (e) { fs = initializeFirestore(app, {}); }
+const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+window.FB = { fs, members: {}, people: [...new Set(Object.values(MEMBERS))], collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
+  login() {
+    const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    if (standalone()) return signInWithRedirect(auth, p);
+    return signInWithPopup(auth, p).catch(e => {
+      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) return signInWithRedirect(auth, p);
+      throw e;
+    });
+  },
+  logout() { return signOut(auth); } };
+getRedirectResult(auth).catch(e => window.APP && APP.authError(e));
+onAuthStateChanged(auth, async u => {
+  if (u) { const em = String(u.email || '').toLowerCase(); const name = MEMBERS[await sha(em)]; if (name) window.FB.members[em] = name; }
+  window.APP && APP.onAuth(u);
+});
+</script>
+</body>
+</html>
