@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="32" fill="#52634A"/>
+  <text x="32" y="33" text-anchor="middle" font-family="'DM Sans','Helvetica Neue',Arial,sans-serif" font-size="19" font-weight="700" fill="#F5F0E5">tochu</text>
+  <text x="32" y="46" text-anchor="middle" font-family="'DM Sans','Helvetica Neue',Arial,sans-serif" font-size="10.5" font-weight="700" fill="#E9CA80" letter-spacing="0.3">.selects</text>
+</svg>
