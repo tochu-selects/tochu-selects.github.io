@@ -124,7 +124,7 @@ function render(){
   Object.keys(cart).forEach(id=>{if(!itemOf(id)||!(cart[id]>0))delete cart[id];});
   const mine=lsGet(LS+'-mine')||[];
   let h='<div class="info">'+(shop.open?'':'<p><b>這趟已經截單了</b>，謝謝大家！下一趟見～</p>')+(shop.intro?'<p>'+esc(shop.intro).replace(/\n/g,'<br>')+'</p>':'')+
-    '<ul>'+(shop.buyer?'<li>這趟由 '+esc(shop.buyer)+' 代購</li>':'')+(shop.deadline?'<li>截單：<b>'+esc(shop.deadline)+'</b></li>':'')+
+    '<ul>'+(shop.deadline?'<li>截單：<b>'+esc(shop.deadline)+'</b></li>':'')+
     '<li>喊單後我們會私訊你賣貨便連結，<b>付款完成才算下單成功</b></li><li>運費 '+fmt(shop.ship||38)+' 元，在賣貨便結帳時另付</li><li>遇到缺貨會全額退款</li></ul></div>';
   if(mine.length)h+='<div class="mine">你在這支手機喊過：'+mine.map(esc).join('；')+'</div>';
   h+=items().length?'<div class="grid">'+items().map(card).join('')+'</div>':'<p class="empty">商品整理中，晚一點再來看看！</p>';
