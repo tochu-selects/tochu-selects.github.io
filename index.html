@@ -468,6 +468,7 @@ function viewSheet(id){
     '<div class="row"><label class="field"><span>自訂售價（空白＝照公式）</span><input name="price" type="number" inputmode="numeric" min="0" value="'+(num(i.price)>0?esc(i.price):'')+'"></label><label class="field"><span>實際買到幾個（空白＝全買到）</span><input name="got" type="number" inputmode="numeric" min="0" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div><p class="hint" id="pHint"></p>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
     '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
+    '<label class="field"><span>官網連結<a id="urlGo" target="_blank" rel="noopener" style="float:right;color:inherit;font-weight:600;text-decoration:underline"'+(i.url?' href="'+esc(i.url)+'"':' hidden')+'>開啟官網 ↗</a></span><input name="url" type="url" inputmode="url" placeholder="貼上官網商品頁網址" value="'+esc(i.url||'')+'"></label>'+
     '<label class="field"><span>備註</span><textarea name="note">'+esc(i.note)+'</textarea></label>'+
     (S.trips.length>1?'<label class="field"><span>哪一趟</span><select name="trip">'+tripOpts(i.trip)+'</select></label>':'')+
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
@@ -490,8 +491,9 @@ function viewSheet(id){
       try{await setItemImg(i,bl,sh,cb.closest('.acts'));toast('裁切好了');}catch(e){toast('沒有存成功，請再試一次');}
       cb.textContent='裁切照片';cb.disabled=false;
     };
+    {const ui=sh.querySelector('[name=url]'),ug=sh.querySelector('#urlGo');ui.addEventListener('input',()=>{const u=fixUrl(ui.value);ug.hidden=!u;if(u)ug.href=u;});}
     sh.querySelector('#save').onclick=async()=>{
-      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
+      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
       const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
       {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);}
       if(!v.store){toast('店家不能空白');return;}
@@ -500,6 +502,7 @@ function viewSheet(id){
     const d=sh.querySelector('#del');d.onclick=async()=>{if(!d.dataset.arm){d.dataset.arm=1;d.textContent='再按一次確定';d.classList.add('warn');return;}await removeItems([i]);closeSheet();};
   });
 }
+function fixUrl(s){s=String(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return s;}
 function tripSheet(id){
   const t=id?S.trips.find(x=>x.id===id):null,n=id?S.items.filter(i=>i.trip===id).length:0;
   openSheet(head(id?'編輯這趟':'新的旅行')+
