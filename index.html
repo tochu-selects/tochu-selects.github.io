@@ -99,6 +99,12 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
 .item .tag{position:absolute;left:8px;bottom:76px;max-width:calc(100% - 16px);font-size:12px;padding:2px 9px;border-radius:99px;background:var(--moss);color:#F5F0E5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .qty{position:absolute;right:8px;bottom:76px;font:700 13px/1 "DM Sans",sans-serif;padding:4px 8px;border-radius:99px;background:var(--orange);color:#fff}
 .item .qty.full{background:var(--moss)}
+.opt{display:grid;grid-template-columns:44px 30px minmax(0,1fr) minmax(0,.8fr) 58px 34px;gap:6px;align-items:center;margin-bottom:8px}
+.opt input:not([type=color]):not([type=file]){width:100%;min-height:40px;padding:6px 8px;border-radius:10px;border:1.5px solid #D9CFBB;background:#fff;font-size:15px}
+.opt input[type=color]{width:30px;height:30px;padding:0;border:0;background:none}
+.opt .oimg{width:44px;height:44px;border-radius:10px;overflow:hidden;background:#EAE2D0;display:grid;place-items:center;font-size:11px;cursor:pointer;position:relative}
+.opt .oimg img{width:100%;height:100%;object-fit:cover}
+.opt .oimg input{position:absolute;opacity:0;width:1px;height:1px}
 .item .cap{padding:7px 10px 9px;height:68px;display:flex;flex-direction:column;justify-content:center}
 .item .cap b{font-weight:500;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .cap span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -235,6 +241,8 @@ const me=()=>lsGet('tochu-me');
 const tierFee=y=>y<1000?90:y<3000?200:y<5000?300:400;
 const priceOf=i=>{if(num(i.price)>0)return Math.round(num(i.price));const y=num(i.yen);if(!(y>0))return 0;const t=S.trips.find(x=>x.id===i.trip);const q=t&&num(t.qrate)>0?num(t.qrate):0.225;const b=y*q,f=y>=10000?b*0.25:tierFee(y);return Math.ceil(Math.round((b+f)*100)/1000)*10;};
 const ordQ=i=>(S.orders||[]).filter(o=>o.item===i.id).reduce((a,o)=>a+Math.max(0,(parseInt(o.qty)||0)-(parseInt(o.out)||0)),0);
+const ordQO=(i,k)=>(S.orders||[]).filter(o=>o.item===i.id&&(o.opt||'')===k).reduce((a,o)=>a+Math.max(0,(parseInt(o.qty)||0)-(parseInt(o.out)||0)),0);
+const optBreak=i=>(i.opts||[]).map(p=>{const n=ordQO(i,p.k);return n?p.name+' '+n:'';}).filter(Boolean).join('・');
 const needOf=i=>ordQ(i)||num(i.qty)||1;
 
 const FT={myship:['賣貨便撥款',1],in:['匯入公積金',1],out:['從公積金轉出',-1]};
@@ -334,7 +342,7 @@ function render(){
 }
 function card(i){
   const it=imgTag(i.img),pk=S.sel&&S.pick[i.id],st=stOf(i);
-  const sub=i.note||'';
+  const sub=optBreak(i)||((i.opts||[]).length?i.opts.length+' 色：'+i.opts.map(p=>p.name).join('／'):'')||i.note||'';
   const sp=priceOf(i),mk=mktOf(i),hi=sp&&mk&&sp>mk,pr=sp?'<span class="price">NT$'+fmt(sp)+(hi?'<span title="比行情貴 NT$'+fmt(sp-mk)+'（行情 NT$'+fmt(mk)+'）" style="margin-left:4px">⚠️</span>':'')+(num(i.yen)>0?'<small>¥'+fmt(num(i.yen))+'</small>':'')+'</span>':'';
   const act=S.sel?'<span class="act">'+(pk?'✓':'')+'</span>':
     st==='idea'?'<button type="button" class="act" data-to="buy" data-id="'+esc(i.id)+'">接單</button>':
@@ -471,6 +479,7 @@ function viewSheet(id){
     '<label class="field"><span>行情匯率</span><input name="mrate" type="number" inputmode="decimal" step="0.001" min="0" placeholder="'+(()=>{const t=S.trips.find(x=>x.id===i.trip);return t&&num(t.mrate)>0?'這趟 '+esc(t.mrate):'例如 0.23';})()+'" value="'+(num(i.mrate)>0?esc(i.mrate):'')+'"></label>'+
     '<label class="field" id="gotF"'+(stOf(i)==='idea'?' hidden':'')+'><span>實際買到</span><input name="got" type="number" inputmode="numeric" min="0" placeholder="空白＝全買到" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div>'+
     '<div class="row3"><label class="field"><span>限量</span><input name="lim" type="number" inputmode="numeric" min="0" placeholder="空白＝不限" value="'+(num(i.lim)>0?esc(i.lim):'')+'"></label></div>'+
+    '<div class="field"><span>顏色／款式（可不填；有顏色時，限量填在每個顏色）</span></div><div id="opts"></div><div class="acts" style="margin:-4px 0 12px"><button type="button" class="btn sm" id="optAdd">＋ 加一個顏色</button></div>'+
     '<div class="twd" id="gain" style="display:none"></div><p class="hint" id="pHint" style="display:none"></p>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
     '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
@@ -480,6 +489,20 @@ function viewSheet(id){
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
     segUX(sh);storeUX(sh);priceUX(sh);
+    {const OP=(i.opts||[]).map(p=>Object.assign({},p));
+      const row=(p,n)=>'<div class="opt" data-n="'+n+'"><label class="oimg">'+(p.img?imgTag(p.img):'照片')+'<input type="file" accept="image/*" data-oi></label>'+
+        '<input type="color" data-oh value="'+esc(p.hex||'#cccccc')+'" aria-label="色點顏色"'+(p.hex?' data-set="1"':'')+'>'+
+        '<input data-on placeholder="例如 黑" value="'+esc(p.name||'')+'"><input data-oc placeholder="代號" value="'+esc(p.code||'')+'">'+
+        '<input data-ol type="number" inputmode="numeric" min="0" placeholder="限量" value="'+(num(p.lim)>0?esc(p.lim):'')+'"><button type="button" class="btn sm" data-ox aria-label="刪掉這個顏色">✕</button></div>';
+      const box=sh.querySelector('#opts'),draw=()=>{box.innerHTML=OP.map(row).join('')+(OP.length?'<p class="hint" style="margin:-2px 0 10px">左邊：這個顏色的照片（可不放）、色點顏色。名稱必填，代號、限量可不填。</p>':'');};
+      const read=()=>{box.querySelectorAll('.opt').forEach(r=>{const p=OP[+r.dataset.n];p.name=r.querySelector('[data-on]').value.trim();p.code=r.querySelector('[data-oc]').value.trim();p.lim=Math.max(0,parseInt(r.querySelector('[data-ol]').value)||0);const h=r.querySelector('[data-oh]');p.hex=h.dataset.set?h.value:'';});};
+      draw();
+      sh.querySelector('#optAdd').onclick=()=>{read();OP.push({k:Math.random().toString(36).slice(2,8),name:'',code:'',img:'',hex:'',lim:0});draw();const l=box.querySelectorAll('[data-on]');l[l.length-1].focus();};
+      box.addEventListener('input',e=>{if(e.target.matches('[data-oh]'))e.target.dataset.set=1;});
+      box.addEventListener('click',e=>{const b=e.target.closest('[data-ox]');if(!b)return;read();const n=+b.closest('.opt').dataset.n;if(ordQO(i,OP[n].k)){toast('這個顏色有客人喊單，不能刪');return;}OP.splice(n,1);draw();});
+      box.addEventListener('change',async e=>{if(!e.target.matches('[data-oi]'))return;const f=e.target.files[0];if(!f)return;if(!assets){toast('你的帳號現在不能上傳照片');return;}read();const p=OP[+e.target.closest('.opt').dataset.n];e.target.closest('label').firstChild.textContent='…';
+        try{const a=await assets.upload(await compress(f));p.img=a.id;}catch(x){toast('照片沒有上傳成功');}draw();});
+      sh._opts=()=>{read();return OP.filter(p=>p.name).map(p=>({k:p.k,name:p.name,code:p.code||'',img:p.img||'',hex:p.hex||'',lim:p.lim||0}));};}
     {const g=sh.querySelector('#gotF'),sg=sh.querySelector('[data-seg=status]');sg.addEventListener('click',()=>setTimeout(()=>{g.hidden=segVal(sh,'status')==='idea';},0));}
     {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]'),pi=sh.querySelector('[name=price]'),ri=sh.querySelector('[name=rate]'),mi=sh.querySelector('[name=mrate]'),gn=sh.querySelector('#gain'),t=S.trips.find(x=>x.id===i.trip);let w=0;const up=()=>{const y=num(yi.value),f=priceOf({yen:y,trip:i.trip}),q=ordQ(i);const op=[...new Set((S.orders||[]).filter(o=>o.item===i.id&&num(o.price)>0&&num(o.price)!==priceOf(i)).map(o=>num(o.price)))];ph.textContent=q?'客人已喊 '+q+' 個'+(op.length?'（已喊的照喊單時的價格 NT$'+op.map(fmt).join('／')+' 結單）':''):'';ph.style.display=q?'':'none';pi.placeholder=f?'照公式 '+fmt(f):'照公式';const sp=num(pi.value)>0?Math.round(num(pi.value)):f,r=num(ri.value)||num(tripRate(i.trip))||liveRate,m=num(mi.value)||(t?num(t.mrate):0);if(!r&&!w){w=1;getLive().then(up).catch(()=>{});}const L=[];if(y>0&&sp>0&&r>0){const c=Math.round(y*r);L.push('每個賺 <b>NT$'+fmt(sp-c)+'</b>｜成本 ¥'+fmt(y)+' × '+r+' ≈ NT$'+fmt(c));}if(y>0&&sp>0&&m>0){const mk=Math.round(y*m);L.push((sp>mk?'⚠️ <b>比行情貴 NT$'+fmt(sp-mk)+'</b>':'✓ 沒有比行情貴')+'｜行情 ¥'+fmt(y)+' × '+m+' ≈ NT$'+fmt(mk));}gn.innerHTML=L.join('<br>');gn.style.display=L.length?'':'none';};[yi,pi,ri,mi].forEach(e=>e.addEventListener('input',up));up();}
     const rf=sh.querySelector('#repl');rf.addEventListener('change',async()=>{
@@ -502,6 +525,7 @@ function viewSheet(id){
     sh.querySelector('#save').onclick=async()=>{
       const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),mrate:num(sh.querySelector('[name=mrate]').value),lim:Math.max(0,Math.floor(num(sh.querySelector('[name=lim]').value))||0),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
       const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
+      if(sh._opts)v.opts=sh._opts();
       {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);
         if(v.status!==stOf(i))v.auto=false;
         if(v.status==='done'&&stOf(i)!=='done'){v.boughtAt=Date.now();if(i.rebuy&&String(i.got==null?'':i.got)===gv)v.got=null;v.rebuy=false;}}
@@ -594,11 +618,11 @@ $('selDel').onclick=async()=>{if(!S.delArm){S.delArm=true;render();return;}const
 $('copyBtn').onclick=()=>{
   const g={},trip=S.trips.find(t=>t.id===S.trip);
   tripItems().filter(i=>stOf(i)==='buy').forEach(i=>{(g[i.store]=g[i.store]||[]).push(i);});
-  const t=(trip?trip.name+(trip.buyer?'（'+trip.buyer+' 代購）':'')+' 接單清單\n\n':'')+Object.keys(g).map(s=>'【'+s+'】\n'+g[s].map(i=>'☐ '+(i.code?i.code+' ':'')+(i.name||'（看圖）')+(needOf(i)>1?' ×'+needOf(i):'')+(num(i.yen)>0?'｜¥'+fmt(num(i.yen))+(twdOf(i)?'（≈NT$'+fmt(twdOf(i))+'）':''):'')+(i.note?'｜'+i.note:'')).join('\n')).join('\n\n');
+  const t=(trip?trip.name+(trip.buyer?'（'+trip.buyer+' 代購）':'')+' 接單清單\n\n':'')+Object.keys(g).map(s=>'【'+s+'】\n'+g[s].map(i=>'☐ '+(i.code?i.code+' ':'')+(i.name||'（看圖）')+(needOf(i)>1?' ×'+needOf(i):'')+(num(i.yen)>0?'｜¥'+fmt(num(i.yen))+(twdOf(i)?'（≈NT$'+fmt(twdOf(i))+'）':''):'')+(i.note?'｜'+i.note:'')+(i.opts||[]).map(p=>{const n=ordQO(i,p.k);return n?'\n　'+p.name+(p.code?' '+p.code:'')+' ×'+n:'';}).join('')).join('\n')).join('\n\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('已複製，可以貼到 LINE 或備忘錄'),()=>openSheet(head('文字清單')+'<label class="field"><span>長按全選後複製</span><textarea style="min-height:300px">'+esc(t)+'</textarea></label>'));
 };
 
-window.TC={S,esc,num,fmt,toast,openSheet,closeSheet,head,segHTML,segUX,segVal,tripOpts,imgTag,codeN,stOf,todayISO,priceOf,ordQ,needOf,me,setStatus,render:()=>render(),people:()=>PEOPLE,fileCache:()=>fileCache,get db(){return db;}};
+window.TC={S,esc,num,fmt,toast,openSheet,closeSheet,head,segHTML,segUX,segVal,tripOpts,imgTag,codeN,stOf,todayISO,priceOf,ordQ,ordQO,needOf,me,setStatus,render:()=>render(),people:()=>PEOPLE,fileCache:()=>fileCache,get db(){return db;}};
 /* ---------- connect ---------- */
 render();
 function demoDb(){
@@ -707,7 +731,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=6"></script>
+<script src="orders.js?v=7"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
