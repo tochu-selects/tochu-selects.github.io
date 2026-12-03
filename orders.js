@@ -283,7 +283,7 @@ const bumped={},thDone={},lastSig={};let pubT=null,pubBusy=false;
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+s.length;};
 function payload(t){
   const its=S.items.filter(i=>(i.trip||'')===t.id&&(i.name||i.img)&&T.priceOf(i)>0).sort((a,b)=>T.codeN(a)-T.codeN(b));
-  return {name:t.name||'',buyer:t.buyer||'',deadline:t.deadline||'',intro:t.intro||'',ship:shipOf(t),open:!!t.open,items:its.map(i=>({id:i.id,code:i.code||'',name:i.name||'',price:T.priceOf(i),img:/^[\w-]+$/.test(i.img||'')?i.img:''}))};
+  return {name:t.name||'',deadline:t.deadline||'',intro:t.intro||'',ship:shipOf(t),open:!!t.open,items:its.map(i=>({id:i.id,code:i.code||'',name:i.name||'',price:T.priceOf(i),img:/^[\w-]+$/.test(i.img||'')?i.img:''}))};
 }
 async function thumb(img){
   const id='th_'+img;if(thDone[id])return id;const FB=window.FB;
@@ -300,7 +300,7 @@ async function autoPub(){
     const cur=(S.shop||[]).find(s=>s.id===t.id);if(!t.open&&!(cur&&cur.open))continue;
     const p=payload(t),h=hash(JSON.stringify(p));if(lastSig[t.id]===h||(cur&&cur.sig===h)){lastSig[t.id]=h;continue;}
     const items=[];for(const it of p.items){let th='';if(it.img){try{th=await thumb(it.img);}catch(e){}}items.push({id:it.id,code:it.code,name:it.name,price:it.price,th});}
-    await T.db.collection('shop').doc(t.id).set({name:p.name,buyer:p.buyer,deadline:p.deadline,intro:p.intro,ship:p.ship,open:p.open,items,sig:h,ts:Date.now()});
+    await T.db.collection('shop').doc(t.id).set({name:p.name,deadline:p.deadline,intro:p.intro,ship:p.ship,open:p.open,items,sig:h,ts:Date.now()});
     lastSig[t.id]=h;}
   }catch(e){}finally{pubBusy=false;}
 }
