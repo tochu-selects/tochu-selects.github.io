@@ -324,8 +324,8 @@ function render(){
   $('storeChips').innerHTML=[['','全部',byWho.length]].concat(sl.map(s=>[s,s,sc[s]||0])).map(x=>'<button type="button" class="chip" data-store="'+esc(x[0])+'" aria-pressed="'+(S.store===x[0])+'">'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>').join('');
   const list=shown().sort((a,b)=>codeN(a)-codeN(b)||(a.ts||0)-(b.ts||0));
   {let yen=0,tw=0,q=0,miss=0;list.forEach(i=>{const n=needOf(i);q+=n;if(num(i.yen)>0){yen+=num(i.yen)*n;tw+=twdOf(i)*n;}else miss++;});
-   $('sum').innerHTML=list.length?'<span>這裡共 <b>'+q+'</b> 個</span>'+(yen?'<span><b>¥'+fmt(yen)+'</b></span><span>≈ <b>NT$'+fmt(tw)+'</b></span>':'')+(miss?'<span>（'+miss+' 件還沒填價格）</span>':''):'';}
-  const EMPTY={buy:'<b>還沒有人下單</b>有人跟你們訂了，就在「口袋名單」按「接單」，或上傳時直接選「已接單」。',idea:'<b>口袋名單是空的</b>把覺得會熱賣、這趟有機會買的商品截圖丟上來，一張就是一件。',done:'<b>還沒買到東西</b>在店裡買到了，按照片右上角的圓圈打勾。'};
+   $('sum').innerHTML=list.length&&S.tab==='idea'?'<span>這裡共 <b>'+list.length+'</b> 件</span>':list.length?'<span>這裡共 <b>'+q+'</b> 個</span>'+(yen?'<span><b>¥'+fmt(yen)+'</b></span><span>≈ <b>NT$'+fmt(tw)+'</b></span>':'')+(miss?'<span>（'+miss+' 件還沒填價格）</span>':''):'';}
+  const EMPTY={buy:'<b>還沒有人喊單</b>客人喊單後，商品會自動從「口袋名單」移過來。自己想帶的，也可以在口袋名單按「接單」。',idea:'<b>口袋名單是空的</b>把覺得會熱賣、這趟有機會買的商品截圖丟上來，一張就是一件。',done:'<b>還沒買到東西</b>在店裡買到了，按照片右上角的圓圈打勾。'};
   $('list').innerHTML=list.length?'<div class="grid">'+list.map(card).join('')+'</div>':'<div class="empty">'+(inTab.length?'這個篩選沒有東西':EMPTY[S.tab])+'</div>';
   const n=Object.keys(S.pick).length;
   $('selBar').hidden=!S.sel;$('selBtn').textContent=S.sel?'完成':'選取';$('selN').textContent='已選 '+n+' 件';
@@ -469,7 +469,7 @@ function viewSheet(id){
     '<div class="twd" id="twdP" style="display:none"></div>'+
     '<div class="row3"><label class="field"><span>自訂售價</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="照公式" value="'+(num(i.price)>0?esc(i.price):'')+'"></label>'+
     '<label class="field"><span>行情匯率</span><input name="mrate" type="number" inputmode="decimal" step="0.001" min="0" placeholder="'+(()=>{const t=S.trips.find(x=>x.id===i.trip);return t&&num(t.mrate)>0?'這趟 '+esc(t.mrate):'例如 0.23';})()+'" value="'+(num(i.mrate)>0?esc(i.mrate):'')+'"></label>'+
-    '<label class="field"><span>實際買到</span><input name="got" type="number" inputmode="numeric" min="0" placeholder="空白＝全買到" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div>'+
+    '<label class="field" id="gotF"'+(stOf(i)==='idea'?' hidden':'')+'><span>實際買到</span><input name="got" type="number" inputmode="numeric" min="0" placeholder="空白＝全買到" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div>'+
     '<div class="row3"><label class="field"><span>限量</span><input name="lim" type="number" inputmode="numeric" min="0" placeholder="空白＝不限" value="'+(num(i.lim)>0?esc(i.lim):'')+'"></label></div>'+
     '<div class="twd" id="gain" style="display:none"></div><p class="hint" id="pHint" style="display:none"></p>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
@@ -480,7 +480,8 @@ function viewSheet(id){
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
     segUX(sh);storeUX(sh);priceUX(sh);
-    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]'),pi=sh.querySelector('[name=price]'),ri=sh.querySelector('[name=rate]'),mi=sh.querySelector('[name=mrate]'),gn=sh.querySelector('#gain'),t=S.trips.find(x=>x.id===i.trip);let w=0;const up=()=>{const y=num(yi.value),f=priceOf({yen:y,trip:i.trip}),q=ordQ(i);ph.textContent=q?'客人已喊 '+q+' 個':'';ph.style.display=q?'':'none';pi.placeholder=f?'照公式 '+fmt(f):'照公式';const sp=num(pi.value)>0?Math.round(num(pi.value)):f,r=num(ri.value)||num(tripRate(i.trip))||liveRate,m=num(mi.value)||(t?num(t.mrate):0);if(!r&&!w){w=1;getLive().then(up).catch(()=>{});}const L=[];if(y>0&&sp>0&&r>0){const c=Math.round(y*r);L.push('每個賺 <b>NT$'+fmt(sp-c)+'</b>｜成本 ¥'+fmt(y)+' × '+r+' ≈ NT$'+fmt(c));}if(y>0&&sp>0&&m>0){const mk=Math.round(y*m);L.push((sp>mk?'⚠️ <b>比行情貴 NT$'+fmt(sp-mk)+'</b>':'✓ 沒有比行情貴')+'｜行情 ¥'+fmt(y)+' × '+m+' ≈ NT$'+fmt(mk));}gn.innerHTML=L.join('<br>');gn.style.display=L.length?'':'none';};[yi,pi,ri,mi].forEach(e=>e.addEventListener('input',up));up();}
+    {const g=sh.querySelector('#gotF'),sg=sh.querySelector('[data-seg=status]');sg.addEventListener('click',()=>setTimeout(()=>{g.hidden=segVal(sh,'status')==='idea';},0));}
+    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]'),pi=sh.querySelector('[name=price]'),ri=sh.querySelector('[name=rate]'),mi=sh.querySelector('[name=mrate]'),gn=sh.querySelector('#gain'),t=S.trips.find(x=>x.id===i.trip);let w=0;const up=()=>{const y=num(yi.value),f=priceOf({yen:y,trip:i.trip}),q=ordQ(i);const op=[...new Set((S.orders||[]).filter(o=>o.item===i.id&&num(o.price)>0&&num(o.price)!==priceOf(i)).map(o=>num(o.price)))];ph.textContent=q?'客人已喊 '+q+' 個'+(op.length?'（已喊的照喊單時的價格 NT$'+op.map(fmt).join('／')+' 結單）':''):'';ph.style.display=q?'':'none';pi.placeholder=f?'照公式 '+fmt(f):'照公式';const sp=num(pi.value)>0?Math.round(num(pi.value)):f,r=num(ri.value)||num(tripRate(i.trip))||liveRate,m=num(mi.value)||(t?num(t.mrate):0);if(!r&&!w){w=1;getLive().then(up).catch(()=>{});}const L=[];if(y>0&&sp>0&&r>0){const c=Math.round(y*r);L.push('每個賺 <b>NT$'+fmt(sp-c)+'</b>｜成本 ¥'+fmt(y)+' × '+r+' ≈ NT$'+fmt(c));}if(y>0&&sp>0&&m>0){const mk=Math.round(y*m);L.push((sp>mk?'⚠️ <b>比行情貴 NT$'+fmt(sp-mk)+'</b>':'✓ 沒有比行情貴')+'｜行情 ¥'+fmt(y)+' × '+m+' ≈ NT$'+fmt(mk));}gn.innerHTML=L.join('<br>');gn.style.display=L.length?'':'none';};[yi,pi,ri,mi].forEach(e=>e.addEventListener('input',up));up();}
     const rf=sh.querySelector('#repl');rf.addEventListener('change',async()=>{
       const f=rf.files[0];if(!f||!/^image\//.test(f.type))return;
       if(!assets){toast('你的帳號現在不能上傳照片');return;}
@@ -501,7 +502,9 @@ function viewSheet(id){
     sh.querySelector('#save').onclick=async()=>{
       const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),mrate:num(sh.querySelector('[name=mrate]').value),lim:Math.max(0,Math.floor(num(sh.querySelector('[name=lim]').value))||0),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
       const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
-      {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);}
+      {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);
+        if(v.status!==stOf(i))v.auto=false;
+        if(v.status==='done'&&stOf(i)!=='done'){v.boughtAt=Date.now();if(i.rebuy&&String(i.got==null?'':i.got)===gv)v.got=null;v.rebuy=false;}}
       if(!v.store){toast('店家不能空白');return;}
       try{await db.collection('items').doc(id).update(v);closeSheet();toast('已儲存');}catch(e){toast('沒有存到，你可能沒有編輯權限');}
     };
@@ -521,7 +524,7 @@ function tripSheet(id){
     '<label class="field"><span>行情匯率（別人全包價，用來檢查有沒有比行情貴）</span><input name="mrate" type="number" inputmode="decimal" step="0.001" min="0" placeholder="例如 0.23" value="'+esc(t&&num(t.mrate)>0?t.mrate:'')+'"></label>'+
     (id&&n?(()=>{const busy=S.items.some(i=>i.trip===id&&stOf(i)!=='idea');
       return '<div class="field"><span>商品編號</span></div><div class="acts" style="margin:-4px 0 6px"><button type="button" class="btn" id="renum"'+(busy?' disabled':'')+'>重新編號（A01 起連號）</button></div>'+
-        '<p class="hint">'+(busy?'這趟已經有接單或買到的商品，客人是照編號喊單的，所以不能再重新編號。':'照現在的順序重新排成 A01、A02⋯⋯，只能在還沒有人接單時用。試算表裡的編號要記得跟著改。')+'</p>';})():'')+
+        '<p class="hint">'+(busy?'這趟已經有接單或買到的商品，客人是照編號喊單的，所以不能再重新編號。':'照現在的順序重新排成 A01、A02⋯⋯，只能在還沒有人接單時用。已經發文的話不要重新編號，貼文上的編號會對不上。')+'</p>';})():'')+
     '<div class="acts">'+(id?'<button type="button" class="btn" id="del">刪除這趟</button>':'<button type="button" class="btn" data-x>取消</button>')+'<span class="sp"></span><button type="button" class="btn pri" id="save">'+(id?'儲存':'建立')+'</button></div>'+
     (id&&n?'<p class="hint" style="margin-top:10px">這趟還有 '+n+' 件商品，要先刪掉或移到別趟才能刪除旅行。</p>':''),
   sh=>{
@@ -552,8 +555,9 @@ function tripSheet(id){
     };
   });
 }
-async function setStatus(id,v){const ch={status:v};if(v==='done'){ch.boughtAt=Date.now();try{ch.rate=await Promise.race([getLive(),new Promise((_,j)=>setTimeout(j,2500))]);}catch(e){}}try{await db.collection('items').doc(id).update(ch);}catch(e){toast('沒有改到，你可能沒有編輯權限');}}
+async function setStatus(id,v){const ch={status:v,auto:false};const it0=S.items.find(x=>x.id===id);if(v==='done'){ch.boughtAt=Date.now();if(it0&&it0.rebuy){ch.got=null;ch.rebuy=false;}try{ch.rate=await Promise.race([getLive(),new Promise((_,j)=>setTimeout(j,2500))]);}catch(e){}}try{await db.collection('items').doc(id).update(ch);}catch(e){toast('沒有改到，你可能沒有編輯權限');}}
 async function removeItems(arr){
+  {const busy=arr.filter(i=>(S.orders||[]).some(o=>o.item===i.id));if(busy.length){toast(busy.map(i=>i.code||i.name||'商品').join('、')+' 有客人喊單，先到「訂單」把這幾筆數量改成 0 再刪');return;}}
   let ok=0;for(const i of arr){try{await db.collection('items').doc(i.id).delete();ok++;if(i.img&&assets){try{await assets.delete(i.img);}catch(e){}}}catch(e){}}
   toast(ok===arr.length?'已刪除 '+ok+' 件':'有 '+(arr.length-ok)+' 件刪不掉（可能沒有權限）');
 }
@@ -703,7 +707,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=4"></script>
+<script src="orders.js?v=5"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
