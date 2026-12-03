@@ -7,7 +7,7 @@ const BST=[['new','未私訊'],['msg','已私訊'],['paid','已付款'],['sent',
 const BSN={new:'未私訊',msg:'已私訊',paid:'已付款',sent:'已寄出'};
 const PAIDS={paid:1,sent:1};
 const F={st:''};
-let shopLoaded=false;
+let shopLoaded=false,stockLoaded=false;const waitS={};
 
 const st=document.createElement('style');st.textContent=".oc{display:block;background:var(--card);border-radius:16px;padding:12px 14px;margin-top:10px;box-shadow:0 6px 14px -10px rgba(47,58,43,.55);cursor:pointer} .oc .h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap} .oc .h b{font-size:17px;font-weight:700} .oc .h small{color:var(--mute);font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pill{font-size:12px;padding:2px 10px;border-radius:99px;background:#EAE2D0;white-space:nowrap} .pill.msg{background:#E9CA80}.pill.paid{background:#DDE8D5}.pill.sent{background:var(--moss);color:#F5F0E5}.pill.ref{background:#F3D3C2} .oc ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px} .oc li{display:flex;gap:6px;padding:3px 0;border-top:1px dashed #E2D8C3} .oc li:first-child{border-top:0} .oc li .c{font:700 13px 'DM Sans',sans-serif;color:var(--orangeInk);min-width:30px} .oc li .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .oc li .n small{color:var(--mute);margin-left:6px} .oc li .p{font:700 14px 'DM Sans',sans-serif;white-space:nowrap} .oc li.out .n{color:var(--mute)} .oc .f{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:13px;color:var(--mute)} .oc .f b{font:700 18px 'DM Sans',sans-serif;color:var(--ink)} .shopbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border-radius:14px;background:var(--card);font-size:15px} .shopbar .dot{width:10px;height:10px;border-radius:50%;background:#B9AE95;flex:none} .shopbar .dot.on{background:#5E9B4E} .shopbar .tx{flex:1;min-width:150px} .shopbar .tx small{display:block;color:var(--mute);font-size:12px} .warnbox{margin-top:10px;padding:10px 12px;border-radius:14px;background:#F3D3C2;font-size:14px} .infobox{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card);font-size:14px} .qi{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px solid #E2D8C3} .qi .t{width:46px;height:46px;border-radius:10px;overflow:hidden;background:#EAE2D0;display:grid;place-items:center;font:700 12px 'DM Sans',sans-serif;color:var(--orangeInk)} .qi .t img{width:100%;height:100%;object-fit:cover} .qi .m{font-size:14px;line-height:1.35} .qi .m b{font:700 13px 'DM Sans',sans-serif;color:var(--orangeInk);margin-right:4px} .qi .m small{display:block;color:var(--mute)} .qi .spec{grid-column:2/4} .qi .spec input{width:100%;min-height:38px;padding:6px 10px;border-radius:10px;border:1.5px solid #D9CFBB;background:#fff;font-size:15px} .stp{display:flex;align-items:center;gap:4px} .stp button{width:38px;height:38px;border-radius:50%;border:1.5px solid #D9CFBB;background:#fff;font-size:18px;line-height:1} .stp span{min-width:24px;text-align:center;font:700 16px 'DM Sans',sans-serif} .ln{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px;gap:4px 8px;align-items:end;padding:8px 0;border-top:1px solid #E2D8C3} .ln .m{font-size:14px;line-height:1.35;align-self:center} .ln .m b{font:700 13px 'DM Sans',sans-serif;color:var(--orangeInk);margin-right:4px} .ln .m small{display:block;color:var(--mute)} .ln label{font-size:11px;color:#66705F} .ln input{width:100%;min-height:38px;padding:4px 8px;border-radius:10px;border:1.5px solid #D9CFBB;background:#fff;font-size:15px} .ln .spec{grid-column:1/4} .calc{background:#EAE2D0;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px} .calc div{display:flex;justify-content:space-between;gap:8px} .calc b{font-family:'DM Sans',sans-serif} .tblw{overflow-x:auto;margin-top:8px;border-radius:14px} .st-t{width:100%;border-collapse:collapse;background:var(--card);font-size:14px} .st-t th,.st-t td{padding:8px 10px;text-align:right;border-top:1px solid #E2D8C3;white-space:nowrap} .st-t th:first-child,.st-t td:first-child{text-align:left;white-space:normal;min-width:96px} .st-t thead th{border-top:0;font-weight:500;color:var(--mute);font-size:12px} .st-t td{font-family:'DM Sans','Zen Maru Gothic',sans-serif} .st-t tr.tot td{font-weight:700} .st-t .neg{color:var(--orangeInk)} .kv{background:var(--card);border-radius:14px;padding:2px 14px;margin-top:10px} .kv>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #E2D8C3;font-size:15px} .kv>div:first-child{border-top:0} .kv span small{display:block;font-size:12px;color:var(--mute)} .kv b{font:700 17px 'DM Sans',sans-serif;white-space:nowrap} .kv .neg{color:var(--orangeInk)} .kv .big b{font-size:22px} .h3{display:flex;align-items:center;gap:8px;margin:24px 2px 0;font-size:17px;font-weight:700} .h3 span{flex:1} .res{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--moss);color:#F5F0E5;font-size:16px} .res small{display:block;opacity:.8;font-size:13px}";document.head.appendChild(st);
 
@@ -283,7 +283,7 @@ const bumped={},thDone={},lastSig={};let pubT=null,pubBusy=false;
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+s.length;};
 function payload(t){
   const its=S.items.filter(i=>(i.trip||'')===t.id&&(i.name||i.img)&&T.priceOf(i)>0).sort((a,b)=>T.codeN(a)-T.codeN(b));
-  return {name:t.name||'',deadline:t.deadline||'',intro:t.intro||'',ship:shipOf(t),open:!!t.open,items:its.map(i=>({id:i.id,code:i.code||'',name:i.name||'',price:T.priceOf(i),img:/^[\w-]+$/.test(i.img||'')?i.img:''}))};
+  return {name:t.name||'',deadline:t.deadline||'',intro:t.intro||'',ship:shipOf(t),open:!!t.open,items:its.map(i=>({id:i.id,code:i.code||'',name:i.name||'',price:T.priceOf(i),lim:Math.max(0,Math.floor(num(i.lim)||0)),img:/^[\w-]+$/.test(i.img||'')?i.img:''}))};
 }
 async function thumb(img){
   const id='th_'+img;if(thDone[id])return id;const FB=window.FB;
@@ -294,12 +294,25 @@ async function thumb(img){
   const data=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const m=420,s=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8));};im.onerror=rej;im.src=src;});
   await FB.setDoc(FB.doc(FB.fs,'files',id),{data,ts:Date.now()});thDone[id]=1;return id;
 }
+/* 限量：stock/{商品id} = {trip, lim 限量, n 已喊, last 最後一筆客人喊單 id}；收單頁喊單時用交易扣，這裡用訂單重算校正 */
+async function syncStock(t){
+  if(!stockLoaded)return;
+  const its=S.items.filter(i=>(i.trip||'')===t.id),has={};
+  for(const i of its){const lim=Math.max(0,Math.floor(num(i.lim)||0)),cur=(S.stock||[]).find(s=>s.id===i.id);
+    if(lim>0){has[i.id]=1;const n=T.ordQ(i);
+      if(cur&&cur.n>n&&cur.last&&!(S.orders||[]).some(o=>o.id===cur.last)){const w=waitS[i.id]||(waitS[i.id]=Date.now());if(Date.now()-w<10000){setTimeout(()=>{clearTimeout(pubT);pubT=setTimeout(autoPub,100);},10500);continue;}}
+      delete waitS[i.id];
+      if(!cur||cur.lim!==lim||cur.n!==n||cur.trip!==t.id)await T.db.collection('stock').doc(i.id).set({trip:t.id,lim,n,last:''});}
+    else if(cur)await T.db.collection('stock').doc(i.id).delete();}
+  for(const s of (S.stock||[]))if(s.trip===t.id&&!has[s.id]&&!its.some(i=>i.id===s.id))await T.db.collection('stock').doc(s.id).delete();
+}
 async function autoPub(){
   if(pubBusy||!T.db||!S.ready||!shopLoaded||!window.FB)return;pubBusy=true;
   try{for(const t of S.trips){
     const cur=(S.shop||[]).find(s=>s.id===t.id);if(!t.open&&!(cur&&cur.open))continue;
+    try{await syncStock(t);}catch(e){}
     const p=payload(t),h=hash(JSON.stringify(p));if(lastSig[t.id]===h||(cur&&cur.sig===h)){lastSig[t.id]=h;continue;}
-    const items=[];for(const it of p.items){let th='';if(it.img){try{th=await thumb(it.img);}catch(e){}}items.push({id:it.id,code:it.code,name:it.name,price:it.price,th});}
+    const items=[];for(const it of p.items){let th='';if(it.img){try{th=await thumb(it.img);}catch(e){}}items.push({id:it.id,code:it.code,name:it.name,price:it.price,lim:it.lim,th});}
     await T.db.collection('shop').doc(t.id).set({name:p.name,deadline:p.deadline,intro:p.intro,ship:p.ship,open:p.open,items,sig:h,ts:Date.now()});
     lastSig[t.id]=h;}
   }catch(e){}finally{pubBusy=false;}
@@ -329,9 +342,9 @@ window.ORD={
   render(){if(S.view==='orders')renderOrders();else renderSettle();},
   tick,add(){quickSheet();},
   subscribe(db,unsub){
-    S.orders=[];S.bills=[];S.costs=[];S.shop=[];shopLoaded=false;
+    S.orders=[];S.bills=[];S.costs=[];S.shop=[];S.stock=[];shopLoaded=false;stockLoaded=false;
     const m=(c,cb)=>unsub.push(db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));cb&&cb();T.render();},()=>{}));
-    m('orders');m('bills');m('costs');m('shop',()=>{shopLoaded=true;});
+    m('orders');m('bills');m('costs');m('shop',()=>{shopLoaded=true;});m('stock',()=>{stockLoaded=true;});
   }
 };
 T.render();
