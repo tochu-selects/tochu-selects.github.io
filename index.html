@@ -197,6 +197,7 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
 <button type="button" class="fab" id="addBtn" hidden><span style="font-size:22px;line-height:1">＋</span><span id="fabLbl">上傳商品</span></button>
 <div id="sheetRoot"></div>
 
+<script src="avatars.js?v=1"></script>
 <script>
 {
 let PEOPLE=['小編A','小編B'];
@@ -306,8 +307,8 @@ function render(){
   const trips=S.trips.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(S.trip&&!trips.some(t=>t.id===S.trip)&&!(S.trip==='')){S.trip='';}
   if(!S.trip&&!hasLoose&&trips[0])S.trip=trips[0].id;
-  const tabs=trips.map(t=>[t.id,t.name+(t.buyer?'・'+t.buyer:'')]);if(hasLoose)tabs.push(['','未分類']);
-  $('trips').innerHTML=tabs.map(t=>'<button type="button" class="trip" data-trip="'+esc(t[0])+'" aria-pressed="'+(S.trip===t[0])+'">'+esc(t[1]||'（沒有名字）')+'</button>').join('')+
+  const tabs=trips.map(t=>[t.id,t.name+(t.buyer?'・'+t.buyer:''),t.buyer]);if(hasLoose)tabs.push(['','未分類']);
+  $('trips').innerHTML=tabs.map(t=>'<button type="button" class="trip" data-trip="'+esc(t[0])+'" aria-pressed="'+(S.trip===t[0])+'">'+(window.avaTag?avaTag(t[2]):'')+esc(t[1]||'（沒有名字）')+'</button>').join('')+
     '<span class="trip-tools">'+(S.trip&&trips.some(t=>t.id===S.trip)?'<button type="button" class="trip ed" id="editTrip">編輯這趟</button>':'')+
     '<button type="button" class="trip add" id="addTrip">＋ 新的旅行</button></span>';
   const has=!!tabs.length;
@@ -672,7 +673,7 @@ window.APP={
     if(!u){db=null;S.trips=[];S.items=[];gate('用你的 Google 帳號登入',true,false);return;}
     const em=String(u.email||'').toLowerCase(),name=(FB.members||{})[em];
     if(!name){gate('這個帳號（'+em+'）沒有權限。請換成佳文或瑀恩的 Google 帳號。',false,true);return;}
-    gate('');lsSet('tochu-me',name);$('whoami').textContent=name;$('outBtn').hidden=false;
+    gate('');lsSet('tochu-me',name);$('whoami').innerHTML=(window.avaTag?avaTag(name):'')+esc(name);$('outBtn').hidden=false;
     db=fbDb(FB);assets=fbAssets(FB);
     $('notice').hidden=false;$('notice').textContent='讀取中…';
     const t=setTimeout(()=>{$('notice').textContent='讀取有點久，網路不穩的話等一下會自己出現。';},10000);
@@ -694,7 +695,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=2"></script>
+<script src="orders.js?v=3"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
