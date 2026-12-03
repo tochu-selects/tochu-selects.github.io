@@ -334,7 +334,7 @@ function render(){
 function card(i){
   const it=imgTag(i.img),pk=S.sel&&S.pick[i.id],st=stOf(i);
   const sub=i.note||'';
-  const sp=priceOf(i),pr=sp?'<span class="price">NT$'+fmt(sp)+(num(i.yen)>0?'<small>¥'+fmt(num(i.yen))+'</small>':'')+'</span>':'';
+  const sp=priceOf(i),mk=mktOf(i),hi=sp&&mk&&sp>mk,pr=sp?'<span class="price">NT$'+fmt(sp)+(hi?'<span title="比行情貴 NT$'+fmt(sp-mk)+'（行情 NT$'+fmt(mk)+'）" style="margin-left:4px">⚠️</span>':'')+(num(i.yen)>0?'<small>¥'+fmt(num(i.yen))+'</small>':'')+'</span>':'';
   const act=S.sel?'<span class="act">'+(pk?'✓':'')+'</span>':
     st==='idea'?'<button type="button" class="act" data-to="buy" data-id="'+esc(i.id)+'">接單</button>':
     st==='buy'?'<button type="button" class="act" data-to="done" data-id="'+esc(i.id)+'" aria-label="買到了"></button>':
@@ -465,8 +465,11 @@ function viewSheet(id){
     '<div class="row3"><label class="field" id="yenF"><span>日幣單價</span><input name="yen" type="number" inputmode="decimal" min="0" placeholder="例如 1580" value="'+(num(i.yen)>0?esc(i.yen):'')+'"></label>'+
     '<label class="field"><span>匯率</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(num(i.rate)>0?i.rate:tripRate(i.trip))+'"></label>'+
     '<label class="field"><span>代購數量</span><input name="qty" type="number" inputmode="numeric" min="1" value="'+esc(i.qty||1)+'"></label></div>'+
-    '<div class="twd" id="twdP"></div>'+
-    '<div class="row"><label class="field"><span>自訂售價（空白＝照公式）</span><input name="price" type="number" inputmode="numeric" min="0" value="'+(num(i.price)>0?esc(i.price):'')+'"></label><label class="field"><span>實際買到幾個（空白＝全買到）</span><input name="got" type="number" inputmode="numeric" min="0" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div><p class="hint" id="pHint"></p><div class="twd" id="gain" style="display:none"></div>'+
+    '<div class="twd" id="twdP" style="display:none"></div>'+
+    '<div class="row3"><label class="field"><span>自訂售價</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="照公式" value="'+(num(i.price)>0?esc(i.price):'')+'"></label>'+
+    '<label class="field"><span>行情匯率</span><input name="mrate" type="number" inputmode="decimal" step="0.001" min="0" placeholder="'+(()=>{const t=S.trips.find(x=>x.id===i.trip);return t&&num(t.mrate)>0?'這趟 '+esc(t.mrate):'例如 0.23';})()+'" value="'+(num(i.mrate)>0?esc(i.mrate):'')+'"></label>'+
+    '<label class="field"><span>實際買到</span><input name="got" type="number" inputmode="numeric" min="0" placeholder="空白＝全買到" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div>'+
+    '<div class="twd" id="gain" style="display:none"></div><p class="hint" id="pHint" style="display:none"></p>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
     '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
     '<label class="field"><span>官網連結<a id="urlGo" target="_blank" rel="noopener" style="float:right;color:inherit;font-weight:600;text-decoration:underline"'+(i.url?' href="'+esc(i.url)+'"':' hidden')+'>開啟官網 ↗</a></span><input name="url" type="url" inputmode="url" placeholder="貼上官網商品頁網址" value="'+esc(i.url||'')+'"></label>'+
@@ -475,7 +478,7 @@ function viewSheet(id){
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
     segUX(sh);storeUX(sh);priceUX(sh);
-    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]'),pi=sh.querySelector('[name=price]'),ri=sh.querySelector('[name=rate]'),gn=sh.querySelector('#gain');const up=()=>{const y=num(yi.value),f=priceOf({yen:y,trip:i.trip});const q=ordQ(i);ph.textContent=(f?'照公式售價 NT$'+fmt(f)+'（日幣 × 報價匯率 ＋ 代購費，進位到十元）':'填日幣就會算出公式售價')+(q?'｜客人已喊 '+q+' 個':'');pi.placeholder=f?'照公式 '+fmt(f):'';const sp=num(pi.value)>0?Math.round(num(pi.value)):f,r=num(ri.value)||num(tripRate(i.trip))||liveRate;if(!r&&!gn.dataset.w){gn.dataset.w=1;getLive().then(up).catch(()=>{});}if(y>0&&sp>0&&r>0){const c=Math.round(y*r),g=sp-c;gn.style.display='';gn.innerHTML='每個賺 <b>NT$'+fmt(g)+'</b>（售價 NT$'+fmt(sp)+' − 原價 ¥'+fmt(y)+' × '+r+' ≈ NT$'+fmt(c)+'）';}else{gn.style.display='none';}};[yi,pi,ri].forEach(e=>e.addEventListener('input',up));up();}
+    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]'),pi=sh.querySelector('[name=price]'),ri=sh.querySelector('[name=rate]'),mi=sh.querySelector('[name=mrate]'),gn=sh.querySelector('#gain'),t=S.trips.find(x=>x.id===i.trip);let w=0;const up=()=>{const y=num(yi.value),f=priceOf({yen:y,trip:i.trip}),q=ordQ(i);ph.textContent=q?'客人已喊 '+q+' 個':'';ph.style.display=q?'':'none';pi.placeholder=f?'照公式 '+fmt(f):'照公式';const sp=num(pi.value)>0?Math.round(num(pi.value)):f,r=num(ri.value)||num(tripRate(i.trip))||liveRate,m=num(mi.value)||(t?num(t.mrate):0);if(!r&&!w){w=1;getLive().then(up).catch(()=>{});}const L=[];if(y>0&&sp>0&&r>0){const c=Math.round(y*r);L.push('每個賺 <b>NT$'+fmt(sp-c)+'</b>｜成本 ¥'+fmt(y)+' × '+r+' ≈ NT$'+fmt(c));}if(y>0&&sp>0&&m>0){const mk=Math.round(y*m);L.push((sp>mk?'⚠️ <b>比行情貴 NT$'+fmt(sp-mk)+'</b>':'✓ 沒有比行情貴')+'｜行情 ¥'+fmt(y)+' × '+m+' ≈ NT$'+fmt(mk));}gn.innerHTML=L.join('<br>');gn.style.display=L.length?'':'none';};[yi,pi,ri,mi].forEach(e=>e.addEventListener('input',up));up();}
     const rf=sh.querySelector('#repl');rf.addEventListener('change',async()=>{
       const f=rf.files[0];if(!f||!/^image\//.test(f.type))return;
       if(!assets){toast('你的帳號現在不能上傳照片');return;}
@@ -494,7 +497,7 @@ function viewSheet(id){
     };
     {const ui=sh.querySelector('[name=url]'),ug=sh.querySelector('#urlGo');ui.addEventListener('input',()=>{const u=fixUrl(ui.value);ug.hidden=!u;if(u)ug.href=u;});}
     sh.querySelector('#save').onclick=async()=>{
-      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
+      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),mrate:num(sh.querySelector('[name=mrate]').value),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
       const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
       {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);}
       if(!v.store){toast('店家不能空白');return;}
@@ -503,6 +506,8 @@ function viewSheet(id){
     const d=sh.querySelector('#del');d.onclick=async()=>{if(!d.dataset.arm){d.dataset.arm=1;d.textContent='再按一次確定';d.classList.add('warn');return;}await removeItems([i]);closeSheet();};
   });
 }
+const mrOf=i=>{if(num(i.mrate)>0)return num(i.mrate);const t=S.trips.find(x=>x.id===i.trip);return t&&num(t.mrate)>0?num(t.mrate):0;};
+const mktOf=i=>{const y=num(i.yen),m=mrOf(i);return y>0&&m>0?Math.round(y*m):0;};
 function fixUrl(s){s=String(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return s;}
 function tripSheet(id){
   const t=id?S.trips.find(x=>x.id===id):null,n=id?S.items.filter(i=>i.trip===id).length:0;
@@ -511,6 +516,7 @@ function tripSheet(id){
     '<div class="field"><span>這趟誰負責代購</span></div>'+segHTML('buyer',PEOPLE.map(x=>[x,x]),t&&t.buyer?t.buyer:(me()||PEOPLE[0]))+
     '<label class="field"><span>這趟的匯率（1 日幣 = 幾台幣，新增商品時會自動帶入）</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(t&&num(t.rate)>0?t.rate:'')+'"></label>'+
     '<div class="acts" style="margin:-4px 0 12px"><button type="button" class="btn sm" id="liveRate">抓今天的匯率</button><span class="hint" id="liveMsg" style="margin:0;align-self:center"></span></div>'+
+    '<label class="field"><span>行情匯率（別人全包價，用來檢查有沒有比行情貴）</span><input name="mrate" type="number" inputmode="decimal" step="0.001" min="0" placeholder="例如 0.23" value="'+esc(t&&num(t.mrate)>0?t.mrate:'')+'"></label>'+
     (id&&n?(()=>{const busy=S.items.some(i=>i.trip===id&&stOf(i)!=='idea');
       return '<div class="field"><span>商品編號</span></div><div class="acts" style="margin:-4px 0 6px"><button type="button" class="btn" id="renum"'+(busy?' disabled':'')+'>重新編號（A01 起連號）</button></div>'+
         '<p class="hint">'+(busy?'這趟已經有接單或買到的商品，客人是照編號喊單的，所以不能再重新編號。':'照現在的順序重新排成 A01、A02⋯⋯，只能在還沒有人接單時用。試算表裡的編號要記得跟著改。')+'</p>';})():'')+
@@ -532,9 +538,9 @@ function tripSheet(id){
     sh.querySelector('#liveRate').onclick=()=>{const m=sh.querySelector('#liveMsg');m.textContent='查詢中…';
       fetch('https://open.er-api.com/v6/latest/JPY').then(r=>r.json()).then(d=>{const v=d&&d.rates&&d.rates.TWD;if(!v)throw 0;sh.querySelector('[name=rate]').value=Math.round(v*10000)/10000;m.textContent='今天的市場匯率，按儲存才會套用';}).catch(()=>{m.textContent='現在查不到，請手動輸入';});};
     sh.querySelector('#save').onclick=async()=>{
-      const name=inp.value.trim(),rate=num(sh.querySelector('[name=rate]').value),buyer=segVal(sh,'buyer');if(!name){toast('請填旅行名稱');return;}
-      try{if(id)await db.collection('trips').doc(id).update({name,rate,buyer});
-        else{const ref=db.collection('trips').doc();await ref.set({name,rate,buyer,ts:Date.now()});S.trip=ref.id;S.tab='idea';}
+      const name=inp.value.trim(),rate=num(sh.querySelector('[name=rate]').value),mrate=num(sh.querySelector('[name=mrate]').value),buyer=segVal(sh,'buyer');if(!name){toast('請填旅行名稱');return;}
+      try{if(id)await db.collection('trips').doc(id).update({name,rate,buyer,mrate});
+        else{const ref=db.collection('trips').doc();await ref.set({name,rate,buyer,mrate,ts:Date.now()});S.trip=ref.id;S.tab='idea';}
         closeSheet();render();toast(id?'已儲存':'已建立「'+name+'」');}catch(e){toast('沒有存到，你可能沒有編輯權限');}
     };
     const d=sh.querySelector('#del');if(d)d.onclick=async()=>{
