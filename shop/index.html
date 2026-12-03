@@ -173,20 +173,19 @@ $('go').onclick=()=>{
   openSheet('<h2>填資料送出</h2>'+
     ids.map(id=>{const it=itemOf(id);return '<div class="ln" data-id="'+esc(id)+'"><div class="r"><b>'+esc(it.code)+'</b><span class="n">'+esc(it.name||'看圖')+' ×'+cart[id]+'</span><span class="p">NT$'+fmt(cart[id]*it.price)+'</span></div><input name="spec" maxlength="60" placeholder="規格、顏色、尺寸（沒有就不用填）"></div>';}).join('')+
     '<div class="tot"><span>商品合計（運費另計）</span><b>NT$'+fmt(t.a)+'</b></div>'+
-    '<label class="field"><span>你的名字（脆／IG／LINE 上的名稱）</span><input name="cust" maxlength="40" autocomplete="nickname" value="'+esc(me.cust||'')+'" placeholder="例如 mimi"></label>'+
-    '<div class="field"><span>你的帳號在哪裡呀？（方便我們對單）</span></div><div class="seg" data-seg="ch">'+['脆','IG','LINE'].map(c=>'<button type="button" data-v="'+c+'" aria-pressed="'+((me.ch||'脆')===c)+'">'+c+'</button>').join('')+'</div>'+
-    '<label class="field"><span>你的帳號（ID）</span><input name="acct" maxlength="50" autocapitalize="off" value="'+esc(me.acct||'')+'" placeholder="例如 @mimi_0312"></label>'+
+    '<label class="field"><span>你的名字（暱稱就可以）</span><input name="cust" maxlength="40" autocomplete="nickname" value="'+esc(me.cust||'')+'" placeholder="例如 mimi"></label>'+
+    
+    '<label class="field"><span>你的 LINE 名稱（我們靠這個認出你 👀）</span><input name="acct" maxlength="50" autocapitalize="off" value="'+esc(me.ch==='LINE'?(me.acct||''):'')+'" placeholder="例如 mimi🐱"></label>'+
     '<label class="field"><span>想跟我們說的話（可不填）</span><textarea name="note" maxlength="200"></textarea></label>'+
     '<p class="hint">送出後記得<b>加 LINE 跟我們說一聲</b>喔～ 你的資料只有我們看得到 🤫</p>'+
     '<p class="hint" id="err" style="color:var(--orangeInk)"></p>'+
     '<div class="acts"><button type="button" class="btn sec" data-x>再看看</button><button type="button" class="btn" id="send">送出喊單</button></div>',
   sh=>{
-    sh.querySelector('[data-seg]').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;sh.querySelectorAll('[data-seg] [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
     sh.querySelector('#send').onclick=async e=>{
       const cust=sh.querySelector('[name=cust]').value.trim(),acct=sh.querySelector('[name=acct]').value.trim(),note=sh.querySelector('[name=note]').value.trim();
-      const chB=sh.querySelector('[data-seg] [aria-pressed=true]'),ch=chB?chB.dataset.v:'脆',err=sh.querySelector('#err');
+      const ch='LINE',err=sh.querySelector('#err');
       if(!cust){err.textContent='請填你的名字';sh.querySelector('[name=cust]').focus();return;}
-      if(!acct){err.textContent='請填你的帳號，我們才能私訊你';sh.querySelector('[name=acct]').focus();return;}
+      if(!acct){err.textContent='請填你的 LINE 名稱，我們才認得出你';sh.querySelector('[name=acct]').focus();return;}
       e.target.disabled=true;e.target.textContent='送出中…';err.textContent='';
       lsSet('tochu-shop-me',{cust,ch,acct});
       const base=Date.now(),done=[];let fail=0;
