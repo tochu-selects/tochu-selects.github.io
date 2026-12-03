@@ -98,6 +98,7 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
 .item .pin{position:absolute;top:8px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--orange);box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .item .tag{position:absolute;left:8px;bottom:76px;max-width:calc(100% - 16px);font-size:12px;padding:2px 9px;border-radius:99px;background:var(--moss);color:#F5F0E5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .qty{position:absolute;right:8px;bottom:76px;font:700 13px/1 "DM Sans",sans-serif;padding:4px 8px;border-radius:99px;background:var(--orange);color:#fff}
+.item .qty.full{background:var(--moss)}
 .item .cap{padding:7px 10px 9px;height:68px;display:flex;flex-direction:column;justify-content:center}
 .item .cap b{font-weight:500;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .cap span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -341,7 +342,7 @@ function card(i){
     '<button type="button" class="act" data-to="buy" data-id="'+esc(i.id)+'" aria-label="改回還沒買">✓</button>';
   return '<div class="item st-'+st+(pk?' picked':'')+'" data-view="'+esc(i.id)+'" role="button" tabindex="0" aria-label="'+esc(i.name||i.store||'商品')+'">'+
     '<div class="ph">'+(it?it:'<span class="noimg">'+esc(i.name||'沒有照片')+'</span>')+'</div>'+
-    '<span class="pin"></span>'+(S.store?'':'<span class="tag">'+esc(i.store||'')+'</span>')+(ordQ(i)?'<span class="qty">喊 '+ordQ(i)+'</span>':((i.qty||1)>1?'<span class="qty">×'+esc(i.qty)+'</span>':''))+
+    '<span class="pin"></span>'+(S.store?'':'<span class="tag">'+esc(i.store||'')+'</span>')+(num(i.lim)>0?'<span class="qty'+(ordQ(i)>=num(i.lim)?' full':'')+'">喊 '+ordQ(i)+'/'+esc(i.lim)+(ordQ(i)>=num(i.lim)?' 已滿':'')+'</span>':ordQ(i)?'<span class="qty">喊 '+ordQ(i)+'</span>':((i.qty||1)>1?'<span class="qty">×'+esc(i.qty)+'</span>':''))+
     '<div class="cap"><b>'+(i.code?'<span class="code">'+esc(i.code)+'</span>':'')+esc(i.name||'（沒寫名稱）')+'</b>'+(pr||'<span class="price"><small style="margin:0">還沒填價格</small></span>')+'<span>'+esc(sub||' ')+'</span></div>'+act+'</div>';
 }
 
@@ -469,6 +470,7 @@ function viewSheet(id){
     '<div class="row3"><label class="field"><span>自訂售價</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="照公式" value="'+(num(i.price)>0?esc(i.price):'')+'"></label>'+
     '<label class="field"><span>行情匯率</span><input name="mrate" type="number" inputmode="decimal" step="0.001" min="0" placeholder="'+(()=>{const t=S.trips.find(x=>x.id===i.trip);return t&&num(t.mrate)>0?'這趟 '+esc(t.mrate):'例如 0.23';})()+'" value="'+(num(i.mrate)>0?esc(i.mrate):'')+'"></label>'+
     '<label class="field"><span>實際買到</span><input name="got" type="number" inputmode="numeric" min="0" placeholder="空白＝全買到" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div>'+
+    '<div class="row3"><label class="field"><span>限量</span><input name="lim" type="number" inputmode="numeric" min="0" placeholder="空白＝不限" value="'+(num(i.lim)>0?esc(i.lim):'')+'"></label></div>'+
     '<div class="twd" id="gain" style="display:none"></div><p class="hint" id="pHint" style="display:none"></p>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
     '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
@@ -497,7 +499,7 @@ function viewSheet(id){
     };
     {const ui=sh.querySelector('[name=url]'),ug=sh.querySelector('#urlGo');ui.addEventListener('input',()=>{const u=fixUrl(ui.value);ug.hidden=!u;if(u)ug.href=u;});}
     sh.querySelector('#save').onclick=async()=>{
-      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),mrate:num(sh.querySelector('[name=mrate]').value),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
+      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),mrate:num(sh.querySelector('[name=mrate]').value),lim:Math.max(0,Math.floor(num(sh.querySelector('[name=lim]').value))||0),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
       const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
       {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);}
       if(!v.store){toast('店家不能空白');return;}
@@ -701,7 +703,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=3"></script>
+<script src="orders.js?v=4"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
