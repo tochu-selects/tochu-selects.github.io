@@ -96,6 +96,20 @@ a.lnbtn span{font:700 14px "DM Sans",sans-serif;opacity:.85}
 .it .lm{font-size:12px;color:var(--orangeInk);margin-top:2px}
 .stp button.add:disabled{background:#B9B3A3;border-color:#B9B3A3;cursor:default}
 .tt{position:fixed;left:50%;bottom:96px;translate:-50% 0;z-index:20;background:var(--ink);color:#F5F0E5;padding:10px 16px;border-radius:12px;font-size:15px;box-shadow:0 8px 20px -10px rgba(0,0,0,.5);max-width:90vw;text-align:center}
+.it .dots{display:flex;gap:3px;align-items:center;margin-top:4px}
+.sw{border-radius:50%;flex:none;display:inline-grid;place-items:center;overflow:hidden;background:#D9CFBB;color:var(--ink);font-weight:700;line-height:1}
+.sw img{width:100%;height:100%;object-fit:cover}
+.nc{font-size:12px;color:var(--mute);margin-left:3px}
+.obig{aspect-ratio:4/3;max-height:38vh;width:100%;background:#EAE2D0;border-radius:14px;overflow:hidden;display:grid;place-items:center;margin-bottom:10px}
+.obig img{width:100%;height:100%;object-fit:contain;background:#fff}
+.obig>span{font:700 28px "DM Sans",sans-serif;color:var(--orangeInk)}
+.orow{display:flex;align-items:center;gap:10px;padding:8px;border-top:1px dashed #D9CFBB;border-radius:10px;cursor:pointer}
+.orow.sel{background:rgba(82,99,74,.12)}
+.orow .onm{flex:1;font-size:15px}
+.orow small{color:var(--mute);font:500 12px "DM Sans",sans-serif}
+.orow em{font-style:normal;color:var(--orangeInk);font-size:13px}
+.orow button{width:38px;height:38px;border-radius:50%;border:1.5px solid #D9CFBB;background:#fff;font-size:19px;line-height:1}
+.oq{min-width:20px;text-align:center;font:700 17px "DM Sans",sans-serif}
 </style>
 </head>
 <body>
@@ -123,7 +137,7 @@ const tid=new URLSearchParams(location.search).get('t')||'';
 const LS='tochu-shop-'+tid;
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
-let shop=null,cart={},stock={},stSub=null,ttT=null;const imgs={};
+let shop=null,cart={},stock={},stSub=null,ttT=null,optRedraw=null;const imgs={};
 
 async function load(){
   try{
@@ -142,91 +156,136 @@ async function load(){
 }
 const items=()=>(shop&&shop.items)||[];
 const itemOf=id=>items().find(i=>i.id===id);
-/* 限量：stock/{商品id} 存限量 lim、已喊 n */
-const limOf=it=>{const s=it&&stock[it.id];return s&&s.lim>0?s.lim:(it&&it.lim>0?it.lim:0);};
-const leftOf=it=>{const l=limOf(it);if(!l)return Infinity;const s=stock[it.id];return Math.max(0,l-((s&&s.n)||0));};
+/* 購物車的 key：沒有顏色＝商品id；有顏色＝商品id|顏色k */
+const keyIt=key=>itemOf(String(key).split('|')[0]);
+const keyOpt=key=>{const a=String(key).split('|'),it=itemOf(a[0]);return a[1]&&it?(it.opts||[]).find(p=>p.k===a[1])||null:null;};
+const hasOpts=it=>!!(it&&it.opts&&it.opts.length);
+const sidOf=key=>String(key).replace('|','__');
+/* 限量：stock/{商品id 或 商品id__顏色k} 存限量 lim、已喊 n */
+const limOf=key=>{const s=stock[sidOf(key)];if(s&&s.lim>0)return s.lim;const p=keyOpt(key);if(p)return p.lim>0?p.lim:0;const it=keyIt(key);return it&&!hasOpts(it)&&it.lim>0?it.lim:0;};
+const leftOf=key=>{const l=limOf(key);if(!l)return Infinity;const s=stock[sidOf(key)];return Math.max(0,l-((s&&s.n)||0));};
+const qOfItem=id=>Object.keys(cart).filter(k=>k===id||k.indexOf(id+'|')===0).reduce((a,k)=>a+(cart[k]||0),0);
+const labelOf=key=>{const it=keyIt(key),p=keyOpt(key);return (it.code||'')+' '+(it.name||'看圖')+(p?'（'+p.name+'）':'');};
 function watchStock(){if(stSub)return;stSub=onSnapshot(query(collection(fs,'stock'),where('trip','==',tid)),s=>{stock={};s.docs.forEach(d=>{stock[d.id]=d.data();});if(shop)render();},()=>{});}
 function tt(msg){const el=$('tt');el.textContent=msg;el.hidden=false;clearTimeout(ttT);ttT=setTimeout(()=>{el.hidden=true;},2600);}
-const grabMsg=(it,lf)=>lf?'哎呀～ '+it.code+' 剛剛被搶走了，只剩 '+lf+' 個，幫你改好了，再確認一次喔 🙏':'哎呀～ '+it.code+' 剛剛被搶光了，幫你拿掉了，再確認一次喔 🙏';
-function chk(ids){const m=[];ids.forEach(id=>{const it=itemOf(id);if(!limOf(it))return;const lf=leftOf(it);if(cart[id]>lf){m.push(grabMsg(it,lf));if(lf)cart[id]=lf;else delete cart[id];}});return m.join('\n');}
-async function putOrder(it,data){
-  if(!limOf(it))return addDoc(collection(fs,'orders'),data);
-  const sref=doc(fs,'stock',it.id),oref=doc(collection(fs,'orders'));
+const grabMsg=(key,lf)=>{const it=keyIt(key),p=keyOpt(key),c=(it.code||'')+(p?'（'+p.name+'）':'');return lf?'哎呀～ '+c+' 剛剛被搶走了，只剩 '+lf+' 個，幫你改好了，再確認一次喔 🙏':'哎呀～ '+c+' 剛剛被搶光了，幫你拿掉了，再確認一次喔 🙏';};
+function chk(keys){const m=[];keys.forEach(k=>{if(!limOf(k))return;const lf=leftOf(k);if(cart[k]>lf){m.push(grabMsg(k,lf));if(lf)cart[k]=lf;else delete cart[k];}});return m.join('\n');}
+async function putOrder(key,data){
+  if(!limOf(key))return addDoc(collection(fs,'orders'),data);
+  const sref=doc(fs,'stock',sidOf(key)),oref=doc(collection(fs,'orders'));
   await runTransaction(fs,async tx=>{const s=await tx.get(sref);
     if(s.exists()){const v=s.data(),lf=Math.max(0,(v.lim||0)-(v.n||0));if(data.qty>lf){const e=new Error('left');e.left=lf;throw e;}tx.update(sref,{n:(v.n||0)+data.qty,last:oref.id});}
     tx.set(oref,data);});
 }
 function render(){
   document.title='途中の代購・'+shop.name+' 喊單';$('title').textContent=shop.name||'途中の代購';
-  Object.keys(cart).forEach(id=>{if(!itemOf(id)||!(cart[id]>0))delete cart[id];});
+  Object.keys(cart).forEach(k=>{const it=keyIt(k);if(!it||!(cart[k]>0)||(k.indexOf('|')>=0?!keyOpt(k):hasOpts(it)))delete cart[k];});
   const mine=lsGet(LS+'-mine')||[];
   let h='<div class="info">'+(shop.open?'':'<p><b>這趟已經截單了</b>，謝謝大家！下一趟見～</p>')+(shop.intro?'<p>'+esc(shop.intro).replace(/\n/g,'<br>')+'</p>':'')+
     '<ul>'+(shop.deadline?'<li>截單：<b>'+esc(shop.deadline)+'</b></li>':'')+
     '<li>喊完單記得<b>加 LINE 我們</b> 💬 我們會傳訂單金額＋賣貨便連結給你～</li><li>收到連結後，請於 <b>24 小時內付款完成</b>！付完款我們才會出發幫你買 ✈️</li><li>7-11 取貨，賣貨便運費 '+fmt(shop.ship||38)+' 元（買家自行負擔）</li><li>喊了就算購買，拜託不要跑單 🥲</li><li>現場沒貨的話會全額退款，不用擔心！</li></ul></div>';
   if(mine.length)h+='<div class="mine">你在這支手機喊過：'+mine.map(esc).join('；')+'</div>';
   h+=items().length?'<div class="grid">'+items().map(card).join('')+'</div>':'<p class="empty">商品整理中，晚一點再來看看！</p>';
-  $('app').innerHTML=h;loadImgs();bar();
+  $('app').innerHTML=h;loadImgs();bar();if(optRedraw)optRedraw();
+}
+/* 顏色色點：有色碼用色碼，沒有就用那個顏色的小圖，再沒有就寫第一個字 */
+function sw(p,sz){
+  const st='width:'+sz+'px;height:'+sz+'px';
+  if(p.hex)return '<span class="sw" style="'+st+';background:'+esc(p.hex)+'"></span>';
+  if(p.th)return '<span class="sw" style="'+st+'"><img alt="" data-th="'+esc(p.th)+'"'+(imgs[p.th]?' src="'+imgs[p.th]+'"':'')+'></span>';
+  return '<span class="sw" style="'+st+';font-size:'+Math.max(10,Math.round(sz*.5))+'px">'+esc(String(p.name||'').slice(0,1))+'</span>';
 }
 function card(it){
-  const q=cart[it.id]||0,lm=limOf(it),lf=leftOf(it),so=!!lm&&!lf;
-  return '<div class="it'+(q?' on':'')+(so&&!q?' so':'')+'" data-id="'+esc(it.id)+'"><div class="ph">'+(it.th?'<img alt="'+esc(it.name||it.code)+'" data-th="'+esc(it.th)+'"'+(imgs[it.th]?' src="'+imgs[it.th]+'"':'')+'>':'<span>'+esc(it.code)+'</span>')+'</div>'+
-    '<div class="cap"><div class="nm"><span class="code">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'</div><div class="pr">NT$'+fmt(it.price)+'</div>'+(lm?'<div class="lm">限量 '+lm+'・'+(lf?'剩 '+lf:'售完')+'</div>':'')+'</div>'+
+  const ph='<div class="ph">'+(it.th?'<img alt="'+esc(it.name||it.code)+'" data-th="'+esc(it.th)+'"'+(imgs[it.th]?' src="'+imgs[it.th]+'"':'')+'>':'<span>'+esc(it.code)+'</span>')+'</div>';
+  const nm='<div class="nm"><span class="code">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'</div><div class="pr">NT$'+fmt(it.price)+'</div>';
+  if(hasOpts(it)){
+    const q=qOfItem(it.id),allSo=it.opts.every(p=>{const k=it.id+'|'+p.k;return limOf(k)&&!leftOf(k);});
+    return '<div class="it'+(q?' on':'')+(allSo&&!q?' so':'')+'" data-id="'+esc(it.id)+'">'+ph+'<div class="cap">'+nm+
+      '<div class="dots">'+it.opts.slice(0,6).map(p=>sw(p,11)).join('')+'<span class="nc">'+it.opts.length+' 色</span></div></div>'+
+      '<div class="stp">'+(shop.open?(allSo&&!q?'<button type="button" class="add" disabled>售完囉 🥲</button>':'<button type="button" class="add" data-opt="'+esc(it.id)+'">選顏色'+(q?'（'+q+'）':'')+'</button>'):'')+'</div></div>';
+  }
+  const q=cart[it.id]||0,lm=limOf(it.id),lf=leftOf(it.id),so=!!lm&&!lf;
+  return '<div class="it'+(q?' on':'')+(so&&!q?' so':'')+'" data-id="'+esc(it.id)+'">'+ph+'<div class="cap">'+nm+(lm?'<div class="lm">限量 '+lm+'・'+(lf?'剩 '+lf:'售完')+'</div>':'')+'</div>'+
     '<div class="stp">'+(shop.open?(q?'<button type="button" data-d="-1" aria-label="少一個">−</button><span>'+q+'</span><button type="button" data-d="1" aria-label="多一個">＋</button>':(so?'<button type="button" class="add" disabled>售完囉 🥲</button>':'<button type="button" class="add" data-d="1">＋ 喊單</button>')):'')+'</div></div>';
 }
 function loadImgs(){
   document.querySelectorAll('img[data-th]:not([src])').forEach(el=>{const id=el.dataset.th;
     getDoc(doc(fs,'files',id)).then(d=>{const v=d.exists()?d.data().data:'';if(v&&/^data:image\//.test(v)){imgs[id]=v;document.querySelectorAll('img[data-th="'+id+'"]').forEach(x=>x.src=v);}}).catch(()=>{});});
 }
-function totals(){let n=0,a=0;Object.keys(cart).forEach(id=>{const it=itemOf(id);if(it&&cart[id]>0){n+=cart[id];a+=cart[id]*it.price;}});return {n,a};}
+function totals(){let n=0,a=0;Object.keys(cart).forEach(k=>{const it=keyIt(k);if(it&&cart[k]>0){n+=cart[k];a+=cart[k]*it.price;}});return {n,a};}
 function bar(){const t=totals();$('bar').hidden=!t.n||!shop.open;$('bn').textContent=t.n;$('ba').textContent='NT$'+fmt(t.a);}
+/* 加減一個：key＝商品id 或 商品id|顏色k */
+function bump(key,dd){
+  const cap=Math.min(20,leftOf(key));
+  if(dd>0&&(cart[key]||0)>=cap){if(limOf(key))tt(cap?'這件只剩 '+cap+' 個囉～':'售完囉 🥲');return false;}
+  let nq=Math.max(0,(cart[key]||0)+dd);if(dd>0)nq=Math.min(nq,cap);if(nq)cart[key]=nq;else delete cart[key];
+  lsSet(LS+'-cart',cart);return true;
+}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('.it [data-d]');if(!b||!shop||!shop.open)return;
-  const id=b.closest('.it').dataset.id,it0=itemOf(id),dd=+b.dataset.d,cap=Math.min(20,leftOf(it0));
-  if(dd>0&&(cart[id]||0)>=cap){if(limOf(it0))tt(cap?'這件只剩 '+cap+' 個囉～':'售完囉 🥲');return;}
-  let nq=Math.max(0,(cart[id]||0)+dd);if(dd>0)nq=Math.min(nq,cap);cart[id]=nq;if(!cart[id])delete cart[id];
-  lsSet(LS+'-cart',cart);const el=b.closest('.it');el.outerHTML=card(itemOf(id));loadImgs();bar();
+  if(!shop||!shop.open)return;
+  const o=e.target.closest('.it [data-opt]');if(o){optSheet(o.dataset.opt);return;}
+  const b=e.target.closest('.it [data-d]');if(!b)return;
+  const id=b.closest('.it').dataset.id;if(!bump(id,+b.dataset.d))return;
+  const el=b.closest('.it');el.outerHTML=card(itemOf(id));loadImgs();bar();
 });
-function closeSheet(){$('root').innerHTML='';}
-function openSheet(html,bind){$('root').innerHTML='<div class="bg"><div class="sheet" role="dialog" aria-modal="true">'+html+'</div></div>';const bg=$('root').firstChild;
-  bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))closeSheet();});bind&&bind(bg.firstChild);}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
+function closeSheet(){$('root').innerHTML='';optRedraw=null;}
+function openSheet(html,bind){optRedraw=null;$('root').innerHTML='<div class="bg"><div class="sheet" role="dialog" aria-modal="true">'+html+'</div></div>';const bg=$('root').firstChild;
+  bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]')){closeSheet();render();}});bind&&bind(bg.firstChild);}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(shop)render();}});
+/* 選顏色：點顏色看照片，按＋選數量 */
+function optSheet(id){
+  const it=itemOf(id);if(!hasOpts(it))return;
+  let sel=(it.opts.find(p=>cart[id+'|'+p.k])||it.opts[0]).k;
+  openSheet('<div class="obig" id="obig"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+
+    '<p class="hint" style="margin:0 0 6px">點顏色看照片，按＋選數量</p><div id="orows"></div>'+
+    '<div class="acts" style="margin-top:10px"><button type="button" class="btn" id="odone" style="flex:1">好了</button></div>',
+  sh=>{
+    const draw=()=>{
+      const p0=it.opts.find(p=>p.k===sel)||it.opts[0],th=p0.th||it.th;
+      sh.querySelector('#obig').innerHTML=th?'<img alt="" data-th="'+esc(th)+'"'+(imgs[th]?' src="'+imgs[th]+'"':'')+'>':(p0.hex?'<span style="width:40%;aspect-ratio:1;border-radius:50%;background:'+esc(p0.hex)+'"></span>':'<span>'+esc(it.code)+'</span>');
+      sh.querySelector('#orows').innerHTML=it.opts.map(p=>{const k=id+'|'+p.k,lm=limOf(k),lf=leftOf(k),so=!!lm&&!lf;
+        return '<div class="orow'+(p.k===sel?' sel':'')+'" data-k="'+esc(p.k)+'"'+(so?' style="opacity:.5"':'')+'>'+sw(p,26)+'<span class="onm">'+esc(p.name)+(p.code?' <small>'+esc(p.code)+'</small>':'')+(lm&&lf?' <em>剩 '+lf+'</em>':'')+'</span>'+
+          (so?'<em>售完囉</em>':'<button type="button" data-od="-1" aria-label="少一個">−</button><span class="oq">'+(cart[k]||0)+'</span><button type="button" data-od="1" aria-label="多一個">＋</button>')+'</div>';}).join('');
+      sh.querySelector('#odone').textContent='好了（'+qOfItem(id)+' 個）';loadImgs();};
+    optRedraw=draw;draw();
+    sh.querySelector('#orows').addEventListener('click',e=>{const r=e.target.closest('.orow');if(!r)return;sel=r.dataset.k;const b=e.target.closest('[data-od]');if(b)bump(id+'|'+sel,+b.dataset.od);draw();bar();});
+    sh.querySelector('#odone').onclick=()=>{closeSheet();render();};
+  });
+}
 $('go').onclick=()=>openOrder('');
 function openOrder(msg,keep){
-  const ids=Object.keys(cart).filter(id=>itemOf(id)&&cart[id]>0);if(!ids.length){if(msg)tt(msg);return;}
+  const ids=Object.keys(cart).filter(k=>keyIt(k)&&cart[k]>0);if(!ids.length){if(msg)tt(msg);return;}
   const me=lsGet('tochu-shop-me')||{};const t=totals();
   openSheet('<h2>最後一步，留個名字～</h2>'+
-    ids.map(id=>{const it=itemOf(id);return '<div class="ln" data-id="'+esc(id)+'"><div class="r"><b>'+esc(it.code)+'</b><span class="n">'+esc(it.name||'看圖')+' ×'+cart[id]+'</span><span class="p">NT$'+fmt(cart[id]*it.price)+'</span></div><input name="spec" maxlength="60" placeholder="規格、顏色、尺寸（沒有就不用填）" value="'+esc(keep&&keep.spec[id]||'')+'"></div>';}).join('')+
+    ids.map(k=>{const it=keyIt(k),p=keyOpt(k);return '<div class="ln" data-id="'+esc(k)+'"><div class="r"><b>'+esc(it.code)+'</b><span class="n">'+esc(it.name||'看圖')+(p?'（'+esc(p.name)+'）':'')+' ×'+cart[k]+'</span><span class="p">NT$'+fmt(cart[k]*it.price)+'</span></div><input name="spec" maxlength="60" placeholder="規格、顏色、尺寸（沒有就不用填）" value="'+esc(keep&&keep.spec[k]||'')+'"></div>';}).join('')+
     '<div class="tot"><span>商品合計（運費另計）</span><b>NT$'+fmt(t.a)+'</b></div>'+
     '<label class="field"><span>你的 LINE 名稱（我們靠這個認出你 👀）</span><input name="cust" maxlength="40" autocapitalize="off" value="'+esc(keep?keep.cust:(me.ch==='LINE'?(me.cust||''):''))+'" placeholder="例如 kelly 🐶"></label>'+
-    
-    
     '<label class="field"><span>想跟我們說的話（可不填）</span><textarea name="note" maxlength="200">'+esc(keep?keep.note:'')+'</textarea></label>'+
     '<p class="hint">送出後記得<b>加 LINE 跟我們說一聲</b>喔～ 你的資料只有我們看得到 🤫</p>'+
     '<p class="hint" id="err" style="color:var(--orangeInk)">'+esc(msg||'').replace(/\n/g,'<br>')+'</p>'+
     '<div class="acts"><button type="button" class="btn sec" data-x>再看看</button><button type="button" class="btn" id="send">送出喊單</button></div>',
   sh=>{
     sh.querySelector('#send').onclick=async e=>{
-      const cust=sh.querySelector('[name=cust]').value.trim(),acct=cust,note=sh.querySelector('[name=note]').value.trim();
+      const cust=sh.querySelector('[name=cust]').value.trim(),note=sh.querySelector('[name=note]').value.trim();
       const ch='LINE',err=sh.querySelector('#err');
       if(!cust){err.textContent='請填你的 LINE 名稱，我們才認得出你';sh.querySelector('[name=cust]').focus();return;}
-      if(!acct){err.textContent='請填你的 LINE 名稱，我們才認得出你';sh.querySelector('[name=acct]').focus();return;}
-      const specs={};ids.forEach(id=>{specs[id]=sh.querySelector('.ln[data-id="'+id+'"] [name=spec]').value.trim();});
+      const specs={};ids.forEach(k=>{specs[k]=sh.querySelector('.ln[data-id="'+k+'"] [name=spec]').value.trim();});
       {const cut=chk(ids);if(cut){lsSet(LS+'-cart',cart);render();openOrder(cut,{cust,note,spec:specs});return;}}
       e.target.disabled=true;e.target.textContent='送出中…';err.textContent='';
-      lsSet('tochu-shop-me',{cust,ch,acct});
+      lsSet('tochu-shop-me',{cust,ch,acct:cust});
       const base=Date.now(),done=[],late=[];let fail=0;
-      for(let k=0;k<ids.length;k++){const id=ids[k],it=itemOf(id);const spec=sh.querySelector('.ln[data-id="'+id+'"] [name=spec]').value.trim();
-        try{await putOrder(it,{trip:tid,item:id,code:String(it.code||'').slice(0,10),name:String(it.name||'').slice(0,120),cust,contact:(ch+' '+acct).slice(0,60),qty:cart[id],spec,note,src:'web',ts:base+k});
-          done.push(it.code+(it.name?' '+it.name:'')+' ×'+cart[id]);delete cart[id];}catch(x){if(x&&x.left!=null){late.push(grabMsg(it,x.left));if(x.left)cart[id]=x.left;else delete cart[id];}else fail++;}}
+      for(let n=0;n<ids.length;n++){const k=ids[n],it=keyIt(k),p=keyOpt(k);
+        try{await putOrder(k,{trip:tid,item:it.id,code:String(it.code||'').slice(0,10),name:String(it.name||'').slice(0,120),opt:p?String(p.k).slice(0,20):'',optName:p?String(p.name).slice(0,40):'',cust,contact:(ch+' '+cust).slice(0,60),qty:cart[k],spec:specs[k],note,src:'web',ts:base+n});
+          done.push(labelOf(k)+' ×'+cart[k]);delete cart[k];}catch(x){if(x&&x.left!=null){late.push(grabMsg(k,x.left));if(x.left)cart[k]=x.left;else delete cart[k];}else fail++;}}
       lsSet(LS+'-cart',cart);
       if(done.length){const mine=(lsGet(LS+'-mine')||[]).concat(done);lsSet(LS+'-mine',mine);}
       if(late.length&&!done.length){render();openOrder(late.join('\n'),{cust,note,spec:specs});return;}
       if(fail&&!done.length){e.target.disabled=false;e.target.textContent='送出喊單';err.textContent='沒有送出去，可能已經截單了。請重新整理看看，或直接私訊我們。';return;}
-      openSheet('<div class="ok"><div class="duo" aria-hidden="true"><img alt="" src="'+AVW[0]+'"><img alt="" src="'+AVW[1]+'"></div><h2>收到你的喊單囉</h2><p>最後一步！<b>加入官方 LINE</b>，傳「'+esc(cust)+' 已喊單」給我們 💬<br>我們會回你金額＋賣貨便連結，24 小時內付款就完成囉 🫶🏻</p>'+LINEBTN+''+(fail?'<p class="hint" style="color:var(--orangeInk)">有 '+fail+' 件沒送出去，請再喊一次或私訊我們。</p>':'')+(late.length?'<p class="hint" style="color:var(--orangeInk)">'+late.map(esc).join('<br>')+'</p>':'')+'</div>');
+      openSheet('<div class="ok"><div class="duo" aria-hidden="true"><img alt="" src="'+AVW[0]+'"><img alt="" src="'+AVW[1]+'"></div><h2>收到你的喊單囉</h2><p>最後一步！<b>加入官方 LINE</b>，傳「'+esc(cust)+' 已喊單」給我們 💬<br>我們會回你金額＋賣貨便連結，24 小時內付款就完成囉 🫶🏻</p>'+LINEBTN+(fail?'<p class="hint" style="color:var(--orangeInk)">有 '+fail+' 件沒送出去，請再喊一次或私訊我們。</p>':'')+(late.length?'<p class="hint" style="color:var(--orangeInk)">'+late.map(esc).join('<br>')+'</p>':'')+'</div>');
       render();
     };
   });
-};
+}
 load();
 </script>
 </body>
