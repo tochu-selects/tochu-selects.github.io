@@ -135,7 +135,9 @@ async function load(){
     }
     const d=await getDoc(doc(fs,'shop',tid));
     if(!d.exists()){$('app').innerHTML='<p class="empty">找不到這個喊單頁，請確認連結。</p>';return;}
-    shop=d.data();cart=lsGet(LS+'-cart')||{};render();watchStock();
+    shop=d.data();
+    if(+shop.closeAt>0){const left=shop.closeAt-Date.now();if(left<=0)shop.open=false;else if(left<2147483647)setTimeout(()=>{shop.open=false;closeSheet();render();},left);}
+    cart=lsGet(LS+'-cart')||{};render();watchStock();
   }catch(e){$('app').innerHTML='<p class="empty">讀取失敗，請重新整理。</p>';}
 }
 const items=()=>(shop&&shop.items)||[];
