@@ -465,7 +465,7 @@ function viewSheet(id){
     '<label class="field"><span>匯率</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(num(i.rate)>0?i.rate:tripRate(i.trip))+'"></label>'+
     '<label class="field"><span>代購數量</span><input name="qty" type="number" inputmode="numeric" min="1" value="'+esc(i.qty||1)+'"></label></div>'+
     '<div class="twd" id="twdP"></div>'+
-    '<div class="row"><label class="field"><span>自訂售價（空白＝照公式）</span><input name="price" type="number" inputmode="numeric" min="0" value="'+(num(i.price)>0?esc(i.price):'')+'"></label><label class="field"><span>實際買到幾個（空白＝全買到）</span><input name="got" type="number" inputmode="numeric" min="0" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div><p class="hint" id="pHint"></p>'+
+    '<div class="row"><label class="field"><span>自訂售價（空白＝照公式）</span><input name="price" type="number" inputmode="numeric" min="0" value="'+(num(i.price)>0?esc(i.price):'')+'"></label><label class="field"><span>實際買到幾個（空白＝全買到）</span><input name="got" type="number" inputmode="numeric" min="0" value="'+(i.got!=null&&i.got!==''?esc(i.got):'')+'"></label></div><p class="hint" id="pHint"></p><div class="twd" id="gain" style="display:none"></div>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
     '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
     '<label class="field"><span>官網連結<a id="urlGo" target="_blank" rel="noopener" style="float:right;color:inherit;font-weight:600;text-decoration:underline"'+(i.url?' href="'+esc(i.url)+'"':' hidden')+'>開啟官網 ↗</a></span><input name="url" type="url" inputmode="url" placeholder="貼上官網商品頁網址" value="'+esc(i.url||'')+'"></label>'+
@@ -474,7 +474,7 @@ function viewSheet(id){
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
     segUX(sh);storeUX(sh);priceUX(sh);
-    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]');const up=()=>{const f=priceOf({yen:num(yi.value),trip:i.trip});const q=ordQ(i);ph.textContent=(f?'照公式售價 NT$'+fmt(f)+'（日幣 × 報價匯率 ＋ 代購費，進位到十元）':'填日幣就會算出公式售價')+(q?'｜客人已喊 '+q+' 個':'');};yi.addEventListener('input',up);up();}
+    {const ph=sh.querySelector('#pHint'),yi=sh.querySelector('[name=yen]'),pi=sh.querySelector('[name=price]'),ri=sh.querySelector('[name=rate]'),gn=sh.querySelector('#gain');const up=()=>{const y=num(yi.value),f=priceOf({yen:y,trip:i.trip});const q=ordQ(i);ph.textContent=(f?'照公式售價 NT$'+fmt(f)+'（日幣 × 報價匯率 ＋ 代購費，進位到十元）':'填日幣就會算出公式售價')+(q?'｜客人已喊 '+q+' 個':'');pi.placeholder=f?'照公式 '+fmt(f):'';const sp=num(pi.value)>0?Math.round(num(pi.value)):f,r=num(ri.value)||num(tripRate(i.trip))||liveRate;if(y>0&&sp>0&&r>0){const c=Math.round(y*r),g=sp-c;gn.style.display='';gn.innerHTML='每個賺 <b>NT$'+fmt(g)+'</b>（售價 NT$'+fmt(sp)+' − 原價 ¥'+fmt(y)+' × '+r+' ≈ NT$'+fmt(c)+'）';}else{gn.style.display='none';}};[yi,pi,ri].forEach(e=>e.addEventListener('input',up));up();}
     const rf=sh.querySelector('#repl');rf.addEventListener('change',async()=>{
       const f=rf.files[0];if(!f||!/^image\//.test(f.type))return;
       if(!assets){toast('你的帳號現在不能上傳照片');return;}
