@@ -199,7 +199,7 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
 
 <script>
 {
-let PEOPLE=['佳文','瑀恩'];
+let PEOPLE=['小編A','小編B'];
 const STORES=['藥妝店','唐吉訶德','超市','便利商店','百貨・專櫃','文具・雜貨','其他'];
 const ST=[['idea','口袋名單'],['buy','已接單'],['done','已買到']];
 const STN={buy:'已接單',idea:'口袋名單',done:'已買到'};
@@ -611,24 +611,24 @@ function startDemo(){
   const d=demoDb();db=d;
   assets={upload:f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r({id:fr.result});fr.readAsDataURL(f);}),delete:async()=>{}};
   const now=Date.now();
-  d.data.trips={oki:{name:'2026/12 沖繩',buyer:'佳文',rate:0.21,ts:now},tyo:{name:'2027/02 東京',buyer:'瑀恩',rate:0.21,ts:now-1}};
+  d.data.trips={oki:{name:'2026/12 沖繩',buyer:'小編A',rate:0.21,ts:now},tyo:{name:'2027/02 東京',buyer:'小編B',rate:0.21,ts:now-1}};
   const Y=[1080,1296,5980,580,1580,1800,398,1650,3300,980,1188,550];
   const I=[
-    ['oki','佳文','buy','伴手禮店','雪鹽金楚糕 12 入',3,'機場也有，但市區比較便宜',pic('box','#F3E6CF','#7FB3C8','ちんすこう')],
-    ['oki','佳文','buy','伴手禮店','紅芋塔 6 入',4,'',pic('tart','#F3E6CF','#9C6BA8','紅いもタルト')],
-    ['oki','佳文','buy','藥妝店','合利他命 EX Plus 270 錠',2,'藥妝店比唐吉訶德便宜',pic('bottle','#E8EEF0','#C94F3D','EX PLUS')],
-    ['oki','佳文','idea','超市','沖繩黑糖 塊狀',5,'不知道會不會有人買？',pic('bag','#F1EADC','#6B4A33','黒糖')],
-    ['oki','佳文','done','唐吉訶德','蒸氣眼罩 12 片',2,'',pic('box','#EDE6F2','#B98BC2','HOT EYE')],
-    ['oki','瑀恩','buy','唐吉訶德','ORION 啤酒杯',2,'限定款，易碎要包好',pic('can','#E3EEF6','#2F5E9E','ORION')],
-    ['oki','瑀恩','buy','超市','Calbee 薯條 沖繩鹽味',6,'',pic('bag','#FBEFD6','#E2A23B','じゃがポックル')],
-    ['oki','瑀恩','idea','藥妝店','Biore 防曬 限定版',3,'先看看網路上有沒有人問',pic('tube','#EAF3F0','#4CA6A0','UV')],
-    ['oki','瑀恩','idea','百貨・專櫃','琉球玻璃杯',1,'很重，看行李空間',pic('can','#E6F1F4','#5FA8C8','琉球ガラス')],
-    ['oki','瑀恩','done','超市','海葡萄 常溫包',4,'',pic('bag','#E6F1E2','#5E8B4E','海ぶどう')],
-    ['tyo','瑀恩','idea','百貨・專櫃','東京香蕉蛋糕',4,'',pic('box','#FBF2D2','#E6C64A','東京ばな奈')],
-    ['tyo','佳文','idea','文具・雜貨','限定紙膠帶',10,'',pic('can','#F4E9E4','#D98C7A','MT')]];
+    ['oki','小編A','buy','伴手禮店','雪鹽金楚糕 12 入',3,'機場也有，但市區比較便宜',pic('box','#F3E6CF','#7FB3C8','ちんすこう')],
+    ['oki','小編A','buy','伴手禮店','紅芋塔 6 入',4,'',pic('tart','#F3E6CF','#9C6BA8','紅いもタルト')],
+    ['oki','小編A','buy','藥妝店','合利他命 EX Plus 270 錠',2,'藥妝店比唐吉訶德便宜',pic('bottle','#E8EEF0','#C94F3D','EX PLUS')],
+    ['oki','小編A','idea','超市','沖繩黑糖 塊狀',5,'不知道會不會有人買？',pic('bag','#F1EADC','#6B4A33','黒糖')],
+    ['oki','小編A','done','唐吉訶德','蒸氣眼罩 12 片',2,'',pic('box','#EDE6F2','#B98BC2','HOT EYE')],
+    ['oki','小編B','buy','唐吉訶德','ORION 啤酒杯',2,'限定款，易碎要包好',pic('can','#E3EEF6','#2F5E9E','ORION')],
+    ['oki','小編B','buy','超市','Calbee 薯條 沖繩鹽味',6,'',pic('bag','#FBEFD6','#E2A23B','じゃがポックル')],
+    ['oki','小編B','idea','藥妝店','Biore 防曬 限定版',3,'先看看網路上有沒有人問',pic('tube','#EAF3F0','#4CA6A0','UV')],
+    ['oki','小編B','idea','百貨・專櫃','琉球玻璃杯',1,'很重，看行李空間',pic('can','#E6F1F4','#5FA8C8','琉球ガラス')],
+    ['oki','小編B','done','超市','海葡萄 常溫包',4,'',pic('bag','#E6F1E2','#5E8B4E','海ぶどう')],
+    ['tyo','小編B','idea','百貨・專櫃','東京香蕉蛋糕',4,'',pic('box','#FBF2D2','#E6C64A','東京ばな奈')],
+    ['tyo','小編A','idea','文具・雜貨','限定紙膠帶',10,'',pic('can','#F4E9E4','#D98C7A','MT')]];
   const cnt={};I.forEach((x,k)=>{cnt[x[0]]=(cnt[x[0]]||0)+1;d.data.items['s'+k]={code:codeFmt(cnt[x[0]]),trip:x[0],status:x[2],store:x[3],name:x[4],qty:x[5],note:x[6],img:x[7],yen:k===8?0:Y[k],rate:0.21,ts:now-k*1000};});
   S.trip='oki';
-  [['2026-12-10','in',2000,'佳文','','兩人各匯 1,000 當備用金'],['2026-12-12','out',450,'瑀恩','','買包材：破壞袋、泡泡紙'],['2026-12-28','myship',3250,'佳文','oki','第 1 批撥款，3 筆訂單'],['2027-01-05','myship',1740,'佳文','oki','第 2 批撥款'],['2027-02-20','myship',2680,'瑀恩','tyo','東京第 1 批撥款'],['2027-01-06','in',1000,'佳文','oki','沖繩這趟提撥一點當備用金']]
+  [['2026-12-10','in',2000,'小編A','','兩人各匯 1,000 當備用金'],['2026-12-12','out',450,'小編B','','買包材：破壞袋、泡泡紙'],['2026-12-28','myship',3250,'小編A','oki','第 1 批撥款，3 筆訂單'],['2027-01-05','myship',1740,'小編A','oki','第 2 批撥款'],['2027-02-20','myship',2680,'小編B','tyo','東京第 1 批撥款'],['2027-01-06','in',1000,'小編A','oki','沖繩這趟提撥一點當備用金']]
     .forEach((x,k)=>{d.data.fund['f'+k]={date:x[0],type:x[1],amount:x[2],who:x[3],trip:x[4],note:x[5],ts:now+k};});
   d.collection('fund').onSnapshot(s=>{S.fund=s.docs.map(x=>Object.assign({},x.data(),{id:x.id}));render();});
   d.collection('trips').onSnapshot(s=>{S.trips=s.docs.map(x=>Object.assign({},x.data(),{id:x.id}));render();});
@@ -691,7 +691,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=1"></script>
+<script src="orders.js?v=2"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
