@@ -364,5 +364,7 @@ window.ORD={
     m('orders',()=>{ordLoaded=true;});m('bills');m('costs');m('shop',()=>{shopLoaded=true;});m('stock',()=>{stockLoaded=true;});
   }
 };
+/* 到了自動截單時間，就算沒人操作也會關掉收單頁 */
+setInterval(()=>{if(T.db&&S.ready&&S.trips.some(t=>t.open&&num(t.closeAt)>0&&Date.now()>=num(t.closeAt)))tick();},20000);
 T.render();
 })();
