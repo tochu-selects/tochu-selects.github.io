@@ -43,7 +43,7 @@ function groups(tid){
 function tripsBar(){
   const ts=S.trips.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(!ts.some(t=>t.id===S.trip)&&ts[0])S.trip=ts[0].id;
-  $('trips').innerHTML=ts.map(t=>'<button type="button" class="trip" data-trip="'+esc(t.id)+'" aria-pressed="'+(S.trip===t.id)+'">'+esc((t.name||'（沒有名字）')+(t.buyer?'・'+t.buyer:''))+'</button>').join('');
+  $('trips').innerHTML=ts.map(t=>'<button type="button" class="trip" data-trip="'+esc(t.id)+'" aria-pressed="'+(S.trip===t.id)+'">'+(window.avaTag?avaTag(t.buyer):'')+esc((t.name||'（沒有名字）')+(t.buyer?'・'+t.buyer:''))+'</button>').join('');
 }
 const shopUrl=id=>location.origin+location.pathname.replace(/[^\/]*$/,'')+'shop/?t='+encodeURIComponent(id);
 
