@@ -308,8 +308,8 @@ async function syncStock(t){
   for(const sid of Object.keys(want)){const w=want[sid],cur=(S.stock||[]).find(s=>s.id===sid);
     if(cur&&cur.n>w.n&&cur.last&&!(S.orders||[]).some(o=>o.id===cur.last)){const ww=waitS[sid]||(waitS[sid]=Date.now());if(Date.now()-ww<10000){setTimeout(()=>{clearTimeout(pubT);pubT=setTimeout(autoPub,100);},10500);continue;}}
     delete waitS[sid];
-    if(!cur||cur.lim!==w.lim||cur.n!==w.n||cur.trip!==t.id)await T.db.collection('stock').doc(sid).set({trip:t.id,lim:w.lim,n:w.n,last:'',ver:7});}
-  for(const s of (S.stock||[]))if(s.trip===t.id&&!want[s.id]&&num(s.lim)!==0)await T.db.collection('stock').doc(s.id).set({trip:t.id,lim:0,n:0,last:'',ver:7});
+    if(!cur||cur.lim!==w.lim||cur.n!==w.n||cur.trip!==t.id)await T.db.collection('stock').doc(sid).set({trip:t.id,lim:w.lim,n:w.n,last:'',ver:9});}
+  for(const s of (S.stock||[]))if(s.trip===t.id&&!want[s.id]&&num(s.lim)!==0)await T.db.collection('stock').doc(s.id).set({trip:t.id,lim:0,n:0,last:'',ver:9});
 }
 async function autoPub(){
   if(pubBusy||!T.db||!S.ready||!shopLoaded||!window.FB)return;pubBusy=true;
@@ -320,7 +320,7 @@ async function autoPub(){
     const items=[];for(const it of p.items){let th='';if(it.img){try{th=await thumb(it.img);}catch(e){}}const opts=[];for(const p of (it.opts||[])){let pth='';if(p.img){try{pth=await thumb(p.img);}catch(e){}}opts.push({k:p.k,name:p.name,code:p.code,hex:p.hex,lim:p.lim,th:pth});}
     const pics=[];for(const x of (it.pics||[])){try{const t2=await thumb(x);if(t2)pics.push(t2);}catch(e){}}
     items.push({id:it.id,code:it.code,name:it.name,price:it.price,lim:it.lim,opts,pics,th});}
-    await T.db.collection('shop').doc(t.id).set({name:p.name,deadline:p.deadline,intro:p.intro,ship:p.ship,open:p.open,closeAt:p.closeAt,items,ver:7,sig:h,ts:Date.now()});
+    await T.db.collection('shop').doc(t.id).set({name:p.name,deadline:p.deadline,intro:p.intro,ship:p.ship,open:p.open,closeAt:p.closeAt,items,ver:9,sig:h,ts:Date.now()});
     lastSig[t.id]=h;}
   }catch(e){}finally{pubBusy=false;}
 }
