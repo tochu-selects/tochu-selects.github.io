@@ -110,6 +110,18 @@ a.lnbtn span{font:700 14px "DM Sans",sans-serif;opacity:.85}
 .orow em{font-style:normal;color:var(--orangeInk);font-size:13px}
 .orow button{width:38px;height:38px;border-radius:50%;border:1.5px solid #D9CFBB;background:#fff;font-size:19px;line-height:1}
 .oq{min-width:20px;text-align:center;font:700 17px "DM Sans",sans-serif}
+.obig{position:relative}
+.gar{position:absolute;top:50%;translate:0 -50%;width:36px;height:36px;border-radius:50%;border:1px solid #D9CFBB;background:rgba(255,255,255,.92);font-size:22px;line-height:1;color:var(--ink);padding:0}
+.gcnt{position:absolute;right:10px;bottom:8px;background:rgba(47,58,43,.7);color:#F5F0E5;font:500 12px "DM Sans",sans-serif;border-radius:99px;padding:2px 8px}
+.gstrip{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 10px;padding-bottom:2px}
+.gstrip:empty{display:none}
+.gth{flex:none;width:52px;height:52px;border-radius:9px;border:1.5px solid #E2D8C3;background:#fff;padding:0;overflow:hidden}
+.gth.on{border:2px solid var(--moss)}
+.gth img{width:100%;height:100%;object-fit:contain}
+.it .ph{cursor:pointer}
+.stp2{display:flex;align-items:center;gap:8px}
+.stp2 button{width:42px;height:42px;border-radius:50%;border:1.5px solid #D9CFBB;background:#fff;font-size:20px;line-height:1}
+.iso{font-style:normal;color:var(--orangeInk)}
 </style>
 </head>
 <body>
@@ -195,6 +207,32 @@ function sw(p,sz){
   if(p.th)return '<span class="sw" style="'+st+'"><img alt="" data-th="'+esc(p.th)+'"'+(imgs[p.th]?' src="'+imgs[p.th]+'"':'')+'></span>';
   return '<span class="sw" style="'+st+';font-size:'+Math.max(10,Math.round(sz*.5))+'px">'+esc(String(p.name||'').slice(0,1))+'</span>';
 }
+/* 大圖＋更多照片：getList() 回傳縮圖 id 陣列，可以左右滑、點下面的小圖 */
+function gallery(box,strip,getList,st,fallback){
+  const draw=()=>{const L=getList();if(st.i>=L.length)st.i=0;const th=L[st.i];
+    box.innerHTML=(th?'<img alt="" data-th="'+esc(th)+'"'+(imgs[th]?' src="'+imgs[th]+'"':'')+'>':fallback())+
+      (L.length>1?'<button type="button" class="gar" data-ga="-1" aria-label="上一張" style="left:8px">‹</button><button type="button" class="gar" data-ga="1" aria-label="下一張" style="right:8px">›</button><b class="gcnt">'+(st.i+1)+' / '+L.length+'</b>':'');
+    strip.innerHTML=L.length>1?L.map((t,j)=>'<button type="button" class="gth'+(j===st.i?' on':'')+'" data-gj="'+j+'" aria-label="第 '+(j+1)+' 張"><img alt="" data-th="'+esc(t)+'"'+(imgs[t]?' src="'+imgs[t]+'"':'')+'></button>').join(''):'';
+    loadImgs();};
+  const go=d=>{const n=getList().length;if(n<2)return;st.i=(st.i+d+n)%n;draw();};
+  box.onclick=e=>{const a=e.target.closest('[data-ga]');if(a)go(+a.dataset.ga);};
+  strip.onclick=e=>{const b=e.target.closest('[data-gj]');if(!b)return;st.i=+b.dataset.gj;draw();};
+  let x0=null;box.ontouchstart=e=>{x0=e.touches[0].clientX;};box.ontouchend=e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(dx<0?1:-1);};
+  return draw;
+}
+/* 沒有顏色的商品：點照片打開大圖，可以看更多照片、選數量 */
+function itemSheet(id){
+  const it=itemOf(id);if(!it)return;if(hasOpts(it)){optSheet(id);return;}
+  openSheet('<div class="obig" id="obig"></div><div class="gstrip" id="gstrip"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+
+    '<div class="acts" id="irow" style="margin-top:10px;align-items:center"></div>',
+  sh=>{
+    const gs={i:0},gdraw=gallery(sh.querySelector('#obig'),sh.querySelector('#gstrip'),()=>[it.th].filter(Boolean).concat(it.pics||[]),gs,()=>'<span>'+esc(it.code)+'</span>');
+    const row=()=>{const q=cart[id]||0,lm=limOf(id),lf=leftOf(id),so=!!lm&&!lf;
+      sh.querySelector('#irow').innerHTML=(shop.open?(so&&!q?'<em class="iso">售完囉 🥲</em>':'<span class="stp2"><button type="button" data-i2="-1" aria-label="少一個">−</button><span class="oq">'+q+'</span><button type="button" data-i2="1" aria-label="多一個">＋</button></span>'):'')+'<button type="button" class="btn" id="idone" style="flex:1">'+(q?'好了（'+q+' 個）':'好了')+'</button>';};
+    gdraw();row();optRedraw=row;
+    sh.querySelector('#irow').addEventListener('click',e=>{const b=e.target.closest('[data-i2]');if(b){bump(id,+b.dataset.i2);row();bar();return;}if(e.target.closest('#idone')){closeSheet();render();}});
+  });
+}
 function card(it){
   const ph='<div class="ph">'+(it.th?'<img alt="'+esc(it.name||it.code)+'" data-th="'+esc(it.th)+'"'+(imgs[it.th]?' src="'+imgs[it.th]+'"':'')+'>':'<span>'+esc(it.code)+'</span>')+'</div>';
   const nm='<div class="nm"><span class="code">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'</div><div class="pr">NT$'+fmt(it.price)+'</div>';
@@ -222,7 +260,9 @@ function bump(key,dd){
   lsSet(LS+'-cart',cart);return true;
 }
 document.addEventListener('click',e=>{
-  if(!shop||!shop.open)return;
+  if(!shop)return;
+  const ph=e.target.closest('.it .ph');if(ph){itemSheet(ph.closest('.it').dataset.id);return;}
+  if(!shop.open)return;
   const o=e.target.closest('.it [data-opt]');if(o){optSheet(o.dataset.opt);return;}
   const b=e.target.closest('.it [data-d]');if(!b)return;
   const id=b.closest('.it').dataset.id;if(!bump(id,+b.dataset.d))return;
@@ -236,19 +276,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(sho
 function optSheet(id){
   const it=itemOf(id);if(!hasOpts(it))return;
   let sel=(it.opts.find(p=>cart[id+'|'+p.k])||it.opts[0]).k;
-  openSheet('<div class="obig" id="obig"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+
+  openSheet('<div class="obig" id="obig"></div><div class="gstrip" id="gstrip"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+
     '<p class="hint" style="margin:0 0 6px">點顏色看照片，按＋選數量</p><div id="orows"></div>'+
     '<div class="acts" style="margin-top:10px"><button type="button" class="btn" id="odone" style="flex:1">好了</button></div>',
   sh=>{
+    const gs={i:0},gdraw=gallery(sh.querySelector('#obig'),sh.querySelector('#gstrip'),()=>{const p0=it.opts.find(p=>p.k===sel)||it.opts[0];return [p0.th||it.th].filter(Boolean).concat(it.pics||[]);},gs,()=>{const p0=it.opts.find(p=>p.k===sel)||it.opts[0];return p0.hex?'<span style="width:40%;aspect-ratio:1;border-radius:50%;background:'+esc(p0.hex)+'"></span>':'<span>'+esc(it.code)+'</span>';});
     const draw=()=>{
-      const p0=it.opts.find(p=>p.k===sel)||it.opts[0],th=p0.th||it.th;
-      sh.querySelector('#obig').innerHTML=th?'<img alt="" data-th="'+esc(th)+'"'+(imgs[th]?' src="'+imgs[th]+'"':'')+'>':(p0.hex?'<span style="width:40%;aspect-ratio:1;border-radius:50%;background:'+esc(p0.hex)+'"></span>':'<span>'+esc(it.code)+'</span>');
+      gdraw();
       sh.querySelector('#orows').innerHTML=it.opts.map(p=>{const k=id+'|'+p.k,lm=limOf(k),lf=leftOf(k),so=!!lm&&!lf;
         return '<div class="orow'+(p.k===sel?' sel':'')+'" data-k="'+esc(p.k)+'"'+(so?' style="opacity:.5"':'')+'>'+sw(p,26)+'<span class="onm">'+esc(p.name)+(p.code?' <small>'+esc(p.code)+'</small>':'')+(lm&&lf?' <em>剩 '+lf+'</em>':'')+'</span>'+
-          (so?'<em>售完囉</em>':'<button type="button" data-od="-1" aria-label="少一個">−</button><span class="oq">'+(cart[k]||0)+'</span><button type="button" data-od="1" aria-label="多一個">＋</button>')+'</div>';}).join('');
+          (!shop.open?'':so?'<em>售完囉</em>':'<button type="button" data-od="-1" aria-label="少一個">−</button><span class="oq">'+(cart[k]||0)+'</span><button type="button" data-od="1" aria-label="多一個">＋</button>')+'</div>';}).join('');
       sh.querySelector('#odone').textContent='好了（'+qOfItem(id)+' 個）';loadImgs();};
     optRedraw=draw;draw();
-    sh.querySelector('#orows').addEventListener('click',e=>{const r=e.target.closest('.orow');if(!r)return;sel=r.dataset.k;const b=e.target.closest('[data-od]');if(b)bump(id+'|'+sel,+b.dataset.od);draw();bar();});
+    sh.querySelector('#orows').addEventListener('click',e=>{const r=e.target.closest('.orow');if(!r)return;if(sel!==r.dataset.k){sel=r.dataset.k;gs.i=0;}const b=e.target.closest('[data-od]');if(b)bump(id+'|'+sel,+b.dataset.od);draw();bar();});
     sh.querySelector('#odone').onclick=()=>{closeSheet();render();};
   });
 }
