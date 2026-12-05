@@ -100,6 +100,14 @@ header.wrap{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:4px
 .item .qty{position:absolute;right:8px;bottom:76px;font:700 13px/1 "DM Sans",sans-serif;padding:4px 8px;border-radius:99px;background:var(--orange);color:#fff}
 .item .qty.full{background:var(--moss)}
 .item .pin{display:none}
+.pics{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.pic{width:64px;display:flex;flex-direction:column;gap:2px}
+.pim{width:64px;height:64px;border-radius:10px;overflow:hidden;background:#fff;border:1px solid #E2D8C3;display:block}
+.pim img{width:100%;height:100%;object-fit:contain}
+.pac{display:flex;justify-content:space-between}
+.pac button{border:0;background:none;font-size:15px;padding:2px 5px;color:var(--mute);cursor:pointer}
+.padd{height:64px;border:1.5px dashed #B9AE95;border-radius:10px;align-items:center;justify-content:center;font-size:12px;color:var(--mute);text-align:center;line-height:1.3;cursor:pointer;position:relative}
+.padd input{position:absolute;opacity:0;width:1px;height:1px}
 .opt{display:grid;grid-template-columns:44px 30px minmax(0,1fr) minmax(0,.8fr) 58px 34px;gap:6px;align-items:center;margin-bottom:8px}
 .opt input:not([type=color]):not([type=file]){width:100%;min-height:40px;padding:6px 8px;border-radius:10px;border:1.5px solid #D9CFBB;background:#fff;font-size:15px}
 .opt input[type=color]{width:30px;height:30px;padding:0;border:0;background:none}
@@ -428,9 +436,9 @@ function addSheet(){
     '<label class="field"><span>哪一趟</span><select name="trip">'+tripOpts(S.trip)+'</select></label>'+
     '<div class="field"><span>放在哪裡</span></div>'+segHTML('status',[['idea','口袋名單'],['buy','已接單（有人訂了）']],S.tab==='idea'?'idea':'buy')+
     '<label class="field"><span>在哪買</span><select name="store">'+storeOpts(S.store||lsGet('tochu-store')||STORES[0])+'</select></label>'+
-    '<div class="row3"><label class="field" id="yenF"><span>日幣單價</span><input name="yen" type="number" inputmode="decimal" min="0" placeholder="例如 1580" value="'+''+'"></label>'+
+    '<div class="row"><label class="field" id="yenF"><span>日幣單價</span><input name="yen" type="number" inputmode="decimal" min="0" placeholder="例如 1580" value="'+''+'"></label>'+
     '<label class="field"><span>匯率</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(tripRate(S.trip))+'" data-auto="1"></label>'+
-    '<label class="field"><span>代購數量</span><input name="qty" type="number" inputmode="numeric" min="1" value="'+1+'"></label></div>'+
+    '<input type="hidden" name="qty" value="1"></div>'+
     '<div class="twd" id="twdP"></div>'+
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew" placeholder="例如 Calbee+、AEON"></label>'+
     '<p class="hint" id="multiH" hidden>一次傳很多張時，名稱和價格之後再點每一件補上。</p>'+
@@ -470,11 +478,12 @@ function viewSheet(id){
   openSheet(head((i.code?i.code+' ':'')+(i.name||i.store||'商品'))+big+
     '<div class="acts" style="margin:-4px 0 14px"><label class="btn sm repl" style="flex:1;position:relative">'+(i.img?'換一張照片':'加上照片')+'<input type="file" id="repl" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>'+
     (i.img?'<button type="button" class="btn sm" id="cropBtn" style="flex:1">裁切照片</button>':'')+'</div>'+
+    '<div class="field" style="margin-top:-6px"><span>更多照片（細節、背面、尺寸；客人點開商品時可以左右滑）</span></div><div class="pics" id="pics"></div>'+
     '<div class="field"><span>狀態</span></div>'+segHTML('status',ST.map(s=>[s[0],s[1]]),stOf(i))+
     '<label class="field"><span>在哪買</span><select name="store">'+storeOpts(i.store)+'</select></label>'+
-    '<div class="row3"><label class="field" id="yenF"><span>日幣單價</span><input name="yen" type="number" inputmode="decimal" min="0" placeholder="例如 1580" value="'+(num(i.yen)>0?esc(i.yen):'')+'"></label>'+
+    '<div class="row"><label class="field" id="yenF"><span>日幣單價</span><input name="yen" type="number" inputmode="decimal" min="0" placeholder="例如 1580" value="'+(num(i.yen)>0?esc(i.yen):'')+'"></label>'+
     '<label class="field"><span>匯率</span><input name="rate" type="number" inputmode="decimal" step="0.0001" min="0" placeholder="例如 0.21" value="'+esc(num(i.rate)>0?i.rate:tripRate(i.trip))+'"></label>'+
-    '<label class="field"><span>代購數量</span><input name="qty" type="number" inputmode="numeric" min="1" value="'+esc(i.qty||1)+'"></label></div>'+
+    '<input type="hidden" name="qty" value="'+esc(i.qty||1)+'"></div>'+
     '<div class="twd" id="twdP" style="display:none"></div>'+
     '<div class="row3"><label class="field"><span>自訂售價</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="照公式" value="'+(num(i.price)>0?esc(i.price):'')+'"></label>'+
     '<label class="field"><span>行情匯率</span><input name="mrate" type="number" inputmode="decimal" step="0.001" min="0" placeholder="'+(()=>{const t=S.trips.find(x=>x.id===i.trip);return t&&num(t.mrate)>0?'這趟 '+esc(t.mrate):'例如 0.23';})()+'" value="'+(num(i.mrate)>0?esc(i.mrate):'')+'"></label>'+
@@ -490,6 +499,17 @@ function viewSheet(id){
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
     segUX(sh);storeUX(sh);priceUX(sh);
+    {let PI=(i.pics||[]).slice();const box=sh.querySelector('#pics');
+      const draw=()=>{box.innerHTML=PI.map((f,n)=>'<div class="pic"><span class="pim">'+imgTag(f)+'</span><span class="pac"><button type="button" data-pm="-1" data-n="'+n+'" aria-label="往前">‹</button><button type="button" data-pm="1" data-n="'+n+'" aria-label="往後">›</button><button type="button" data-px="'+n+'" aria-label="刪掉這張">✕</button></span></div>').join('')+'<label class="pic padd">＋<br>加照片<input type="file" accept="image/*" multiple></label>';};
+      const save=async()=>{try{await db.collection('items').doc(i.id).update({pics:PI});i.pics=PI.slice();}catch(e){toast('沒有存到，請再試一次');}};
+      draw();
+      box.addEventListener('click',async e=>{const m=e.target.closest('[data-pm]'),x=e.target.closest('[data-px]');
+        if(m){const n=+m.dataset.n,t=n+(+m.dataset.pm);if(t<0||t>=PI.length)return;[PI[n],PI[t]]=[PI[t],PI[n]];draw();await save();}
+        else if(x){const n=+x.dataset.px;const f=PI.splice(n,1)[0];draw();await save();if(assets){try{await assets.delete(f);}catch(err){}}}});
+      box.addEventListener('change',async e=>{const fl=[...(e.target.files||[])].filter(f=>/^image\//.test(f.type));if(!fl.length)return;if(!assets){toast('你的帳號現在不能上傳照片');return;}
+        const lb=e.target.closest('label');lb.firstChild.textContent='上傳中…';
+        for(const f of fl){try{const a=await assets.upload(await compress(f));PI.push(a.id);}catch(err){toast('有一張沒有上傳成功');}}
+        await save();draw();toast('照片加好了');});}
     {const OP=(i.opts||[]).map(p=>Object.assign({},p));
       const row=(p,n)=>'<div class="opt" data-n="'+n+'"><label class="oimg">'+(p.img?imgTag(p.img):'照片')+'<input type="file" accept="image/*" data-oi></label>'+
         '<input type="color" data-oh value="'+esc(p.hex||'#cccccc')+'" aria-label="色點顏色"'+(p.hex?' data-set="1"':'')+'>'+
@@ -583,7 +603,7 @@ function tripSheet(id){
 async function setStatus(id,v){const ch={status:v,auto:false};const it0=S.items.find(x=>x.id===id);if(v==='done'){ch.boughtAt=Date.now();if(it0&&it0.rebuy){ch.got=null;ch.rebuy=false;}try{ch.rate=await Promise.race([getLive(),new Promise((_,j)=>setTimeout(j,2500))]);}catch(e){}}try{await db.collection('items').doc(id).update(ch);}catch(e){toast('沒有改到，你可能沒有編輯權限');}}
 async function removeItems(arr){
   {const busy=arr.filter(i=>(S.orders||[]).some(o=>o.item===i.id));if(busy.length){toast(busy.map(i=>i.code||i.name||'商品').join('、')+' 有客人喊單，先到「訂單」把這幾筆數量改成 0 再刪');return;}}
-  let ok=0;for(const i of arr){try{await db.collection('items').doc(i.id).delete();ok++;if(i.img&&assets){try{await assets.delete(i.img);}catch(e){}}}catch(e){}}
+  let ok=0;for(const i of arr){try{await db.collection('items').doc(i.id).delete();ok++;if(i.img&&assets){try{await assets.delete(i.img);}catch(e){}}if(assets)for(const f of (i.pics||[]).concat((i.opts||[]).map(p=>p.img).filter(Boolean))){try{await assets.delete(f);}catch(e){}}}catch(e){}}
   toast(ok===arr.length?'已刪除 '+ok+' 件':'有 '+(arr.length-ok)+' 件刪不掉（可能沒有權限）');
 }
 
@@ -732,7 +752,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=8"></script>
+<script src="orders.js?v=9"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
