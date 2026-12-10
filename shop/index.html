@@ -124,6 +124,7 @@ a.lnbtn span{font:700 14px "DM Sans",sans-serif;opacity:.85}
 .stp2{display:flex;align-items:center;gap:8px}
 .stp2 button{width:42px;height:42px;border-radius:50%;border:1.5px solid #D9CFBB;background:#fff;font-size:20px;line-height:1}
 .iso{font-style:normal;color:var(--orangeInk)}
+.idesc{margin:6px 0 10px;white-space:pre-line;font-size:14px;line-height:1.6;opacity:.85}
 </style>
 </head>
 <body>
@@ -225,7 +226,7 @@ function gallery(box,strip,getList,st,fallback){
 /* 沒有顏色的商品：點照片打開大圖，可以看更多照片、選數量 */
 function itemSheet(id){
   const it=itemOf(id);if(!it)return;if(hasOpts(it)){optSheet(id);return;}
-  openSheet('<div class="obig" id="obig"></div><div class="gstrip" id="gstrip"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+
+  openSheet('<div class="obig" id="obig"></div><div class="gstrip" id="gstrip"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+(it.desc?'<p class="idesc">'+esc(it.desc)+'</p>':'')+
     '<div class="acts" id="irow" style="margin-top:10px;align-items:center"></div>',
   sh=>{
     const gs={i:0},gdraw=gallery(sh.querySelector('#obig'),sh.querySelector('#gstrip'),()=>[it.th].filter(Boolean).concat(it.pics||[]),gs,()=>'<span>'+esc(it.code)+'</span>');
@@ -278,7 +279,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(sho
 function optSheet(id){
   const it=itemOf(id);if(!hasOpts(it))return;
   let sel=(it.opts.find(p=>cart[id+'|'+p.k])||it.opts[0]).k;
-  openSheet('<div class="obig" id="obig"></div><div class="gstrip" id="gstrip"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+
+  openSheet('<div class="obig" id="obig"></div><div class="gstrip" id="gstrip"></div><h2 style="margin:0 0 2px"><span class="code" style="font:700 15px \'DM Sans\',sans-serif;color:var(--orangeInk);margin-right:6px">'+esc(it.code)+'</span>'+esc(it.name||'看圖')+'　<span style="font:700 18px \'DM Sans\',sans-serif">NT$'+fmt(it.price)+'</span></h2>'+(it.desc?'<p class="idesc">'+esc(it.desc)+'</p>':'')+
     '<p class="hint" style="margin:0 0 6px">點顏色看照片，按＋選數量</p><div id="orows"></div>'+
     '<div class="acts" style="margin-top:10px"><button type="button" class="btn" id="odone" style="flex:1">好了</button></div>',
   sh=>{
