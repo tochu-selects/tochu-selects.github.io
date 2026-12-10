@@ -445,12 +445,13 @@ function addSheet(){
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew" placeholder="例如 Calbee+、AEON"></label>'+
     '<p class="hint" id="multiH" hidden>每一張可以直接填名稱和售價；售價空白就照公式算，之後也可以再點每一件補。</p>'+
     '<label class="field" id="nameF"><span>商品名稱（可不填）</span><input name="name" placeholder="例如 合利他命 EX Plus"></label>'+
-    '<label class="field"><span>備註（可不填）</span><textarea name="note" placeholder="口味、尺寸、為什麼覺得好賣…"></textarea></label>'+
+    '<label class="field" id="descF"><span>商品說明（客人看得到，可不填）</span><textarea name="desc" placeholder="尺寸、材質、注意事項…客人點開商品就會看到"></textarea></label>'+
+    '<label class="field"><span>內部備註（客人看不到，可不填）</span><textarea name="note" placeholder="品番、要買的顏色、在哪一櫃、為什麼覺得好賣…"></textarea></label>'+
     '<div class="acts"><button type="button" class="btn" data-x>取消</button><span class="sp"></span><button type="button" class="btn pri" id="save">加進清單</button></div>',
   sh=>{
     segUX(sh);storeUX(sh);priceUX(sh);
     const inp=sh.querySelector('#files');let fs=[];
-    const show=()=>{const th=sh.querySelector('#thumbs');th.style.display=fs.length>1?'block':'';th.innerHTML=fs.length>1?fs.map((f,k)=>'<div style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><img alt="" src="'+URL.createObjectURL(f)+'" style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none;margin:0"><label class="field" style="margin:0;flex:2"><input data-n="'+k+'" placeholder="名稱（可不填）"></label><label class="field" style="margin:0;flex:1"><input data-p="'+k+'" type="number" inputmode="numeric" min="0" placeholder="售價"></label></div>').join(''):fs.map(f=>'<img alt="" src="'+URL.createObjectURL(f)+'">').join('');sh.querySelector('#nameF').hidden=fs.length>1;sh.querySelector('#yenF').hidden=fs.length>1;sh.querySelector('#priceF').hidden=fs.length>1;sh.querySelector('#multiH').hidden=fs.length<2;
+    const show=()=>{const th=sh.querySelector('#thumbs');th.style.display=fs.length>1?'block':'';th.innerHTML=fs.length>1?fs.map((f,k)=>'<div style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><img alt="" src="'+URL.createObjectURL(f)+'" style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none;margin:0"><label class="field" style="margin:0;flex:2"><input data-n="'+k+'" placeholder="名稱（可不填）"></label><label class="field" style="margin:0;flex:1"><input data-p="'+k+'" type="number" inputmode="numeric" min="0" placeholder="售價"></label></div>').join(''):fs.map(f=>'<img alt="" src="'+URL.createObjectURL(f)+'">').join('');sh.querySelector('#nameF').hidden=fs.length>1;sh.querySelector('#yenF').hidden=fs.length>1;sh.querySelector('#priceF').hidden=fs.length>1;sh.querySelector('#descF').hidden=fs.length>1;sh.querySelector('#multiH').hidden=fs.length<2;
       sh.querySelector('#save').textContent=fs.length>1?'加進清單（'+fs.length+' 件）':'加進清單';};
     const pIn=sh.querySelector('[name=price]'),pHint=()=>{const v=priceOf({yen:num(sh.querySelector('[name=yen]').value),trip:sh.querySelector('[name=trip]').value});pIn.placeholder=v>0?'照公式 NT$'+fmt(v):'照公式';};
     ['yen','trip'].forEach(n=>{const el=sh.querySelector('[name='+n+']');el.addEventListener('input',pHint);el.addEventListener('change',pHint);});pHint();
@@ -458,7 +459,7 @@ function addSheet(){
     const dz=sh.querySelector('.drop');dz.addEventListener('dragover',e=>e.preventDefault());dz.addEventListener('drop',e=>{e.preventDefault();fs=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));show();});
     sh.querySelector('#save').onclick=async e=>{
       const trip=sh.querySelector('[name=trip]').value,status=segVal(sh,'status'),store=readStore(sh);
-      const yen=fs.length>1?0:num(sh.querySelector('[name=yen]').value),rate=num(sh.querySelector('[name=rate]').value),name=fs.length>1?'':sh.querySelector('[name=name]').value.trim(),note=sh.querySelector('[name=note]').value.trim(),qty=Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1),price=fs.length>1?0:Math.round(num(sh.querySelector('[name=price]').value)),mN=k=>{const x=sh.querySelector('[data-n="'+k+'"]');return x?x.value.trim():'';},mP=k=>{const x=sh.querySelector('[data-p="'+k+'"]');return x?Math.round(num(x.value)):0;};
+      const yen=fs.length>1?0:num(sh.querySelector('[name=yen]').value),rate=num(sh.querySelector('[name=rate]').value),name=fs.length>1?'':sh.querySelector('[name=name]').value.trim(),note=sh.querySelector('[name=note]').value.trim(),desc=fs.length>1?'':sh.querySelector('[name=desc]').value.trim(),qty=Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1),price=fs.length>1?0:Math.round(num(sh.querySelector('[name=price]').value)),mN=k=>{const x=sh.querySelector('[data-n="'+k+'"]');return x?x.value.trim():'';},mP=k=>{const x=sh.querySelector('[data-p="'+k+'"]');return x?Math.round(num(x.value)):0;};
       if(!store){toast('請填店家');return;}
       if(!fs.length&&!name){toast('請選照片，或至少寫商品名稱');return;}
       if(fs.length&&!assets){toast('你的帳號現在不能上傳照片，可以先只寫名稱');return;}
@@ -468,7 +469,7 @@ function addSheet(){
       const tr=S.trips.find(t=>t.id===trip);let seq=Math.max(num(tr&&tr.seq),0,...S.items.filter(i=>i.trip===trip).map(i=>{const n=codeN(i);return n<1e9?n:0;}));
       for(let k=0;k<list.length;k++){
         try{let img='';if(list[k]){const b=await compress(list[k]);const a=await assets.upload(b);img=a.id;}
-          const code=codeFmt(seq+1);await db.collection('items').doc().set((()=>{const nm=fs.length>1?mN(k):name,pr=fs.length>1?mP(k):price;return Object.assign({trip,code,status,store,name:nm,note,qty,yen,rate,img,ts:base+k},pr>0?{price:pr}:{});})());seq++;ok++;
+          const code=codeFmt(seq+1);await db.collection('items').doc().set((()=>{const nm=fs.length>1?mN(k):name,pr=fs.length>1?mP(k):price;return Object.assign({trip,code,status,store,name:nm,note,desc,qty,yen,rate,img,ts:base+k},pr>0?{price:pr}:{});})());seq++;ok++;
           e.target.textContent='上傳中… '+ok+' / '+list.length;
         }catch(err){toast('第 '+(k+1)+' 張沒有成功，已略過');}
       }
@@ -498,7 +499,8 @@ function viewSheet(id){
     '<label class="field" id="newStore"><span>新店家名稱</span><input name="storeNew"></label>'+
     '<label class="field"><span>商品名稱</span><input name="name" value="'+esc(i.name)+'"></label>'+
     '<label class="field"><span>官網連結<a id="urlGo" target="_blank" rel="noopener" style="float:right;color:inherit;font-weight:600;text-decoration:underline"'+(i.url?' href="'+esc(i.url)+'"':' hidden')+'>開啟官網 ↗</a></span><input name="url" type="url" inputmode="url" placeholder="貼上官網商品頁網址" value="'+esc(i.url||'')+'"></label>'+
-    '<label class="field"><span>備註</span><textarea name="note">'+esc(i.note)+'</textarea></label>'+
+    '<label class="field"><span>商品說明（客人看得到）</span><textarea name="desc" placeholder="尺寸、材質、注意事項…客人點開商品就會看到">'+esc(i.desc||'')+'</textarea></label>'+
+    '<label class="field"><span>內部備註（客人看不到）</span><textarea name="note" placeholder="品番、要買的顏色、在哪一櫃…">'+esc(i.note)+'</textarea></label>'+
     (S.trips.length>1?'<label class="field"><span>哪一趟</span><select name="trip">'+tripOpts(i.trip)+'</select></label>':'')+
     '<div class="acts"><button type="button" class="btn" id="del">刪除</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
@@ -548,7 +550,7 @@ function viewSheet(id){
     };
     {const ui=sh.querySelector('[name=url]'),ug=sh.querySelector('#urlGo');ui.addEventListener('input',()=>{const u=fixUrl(ui.value);ug.hidden=!u;if(u)ug.href=u;});}
     sh.querySelector('#save').onclick=async()=>{
-      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),mrate:num(sh.querySelector('[name=mrate]').value),lim:Math.max(0,Math.floor(num(sh.querySelector('[name=lim]').value))||0),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
+      const v={yen:num(sh.querySelector('[name=yen]').value),rate:num(sh.querySelector('[name=rate]').value),status:segVal(sh,'status'),store:readStore(sh),name:sh.querySelector('[name=name]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),desc:sh.querySelector('[name=desc]').value.trim(),url:fixUrl(sh.querySelector('[name=url]').value),mrate:num(sh.querySelector('[name=mrate]').value),lim:Math.max(0,Math.floor(num(sh.querySelector('[name=lim]').value))||0),qty:Math.max(1,parseInt(sh.querySelector('[name=qty]').value)||1)};
       const tp=sh.querySelector('[name=trip]');if(tp)v.trip=tp.value;
       if(sh._opts)v.opts=sh._opts();
       {const pv=sh.querySelector('[name=price]').value,gv=sh.querySelector('[name=got]').value;v.price=num(pv)>0?Math.round(num(pv)):0;v.got=gv===''?null:Math.max(0,parseInt(gv)||0);
@@ -756,7 +758,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=10"></script>
+<script src="orders.js?v=11"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
