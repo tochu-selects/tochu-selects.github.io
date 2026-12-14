@@ -187,13 +187,13 @@ function shopSheet(){
     '<div class="field"><span>收單頁</span></div>'+segHTML('open',[['1','收單中'],['0','關閉']],t.open?'1':'0')+
     '<label class="field"><span>截單時間（顯示給客人看）</span><input name="deadline" value="'+esc(t.deadline||'')+'" placeholder="例如 12/15（一）23:59"></label>'+
     '<label class="field"><span>自動截單（時間到收單頁自動關閉，空白＝不自動）</span><input name="closeAt" type="datetime-local" value="'+esc(dtl(t.closeAt))+'"></label>'+
-    '<div class="row"><label class="field"><span>報價匯率</span><input name="qrate" type="number" step="0.001" inputmode="decimal" value="'+esc(num(t.qrate)>0?t.qrate:0.225)+'"></label><label class="field"><span>賣貨便運費</span><input name="ship" type="number" inputmode="numeric" value="'+shipOf(t)+'"></label></div>'+
-    '<p class="hint">售價公式：日幣 × 報價匯率 ＋ 代購費（¥1–999 +90、¥1,000–2,999 +200、¥3,000–4,999 +300、¥5,000–9,999 +400、¥10,000 以上 +換算金額 25%），進位到十元。商品裡填「自訂售價」就照自訂的。</p>'+
+    '<div class="row"><label class="field"><span>報價匯率</span><input name="qrate" type="number" step="0.001" inputmode="decimal" value="'+esc(num(t.qrate)>0?t.qrate:0.24)+'"></label><label class="field"><span>賣貨便運費</span><input name="ship" type="number" inputmode="numeric" value="'+shipOf(t)+'"></label></div>'+
+    '<p class="hint">售價公式：日幣（含稅）× 報價匯率，進位到十元；每件最低 NT$100（¥400 以下的商品都是 NT$100）。商品裡填「自訂售價」就照自訂的。</p>'+
     '<label class="field"><span>給客人看的說明（可不填）</span><textarea name="intro" placeholder="例如 12/18–12/22 沖繩，會去唐吉訶德、Mont-Bell、寶可夢中心">'+esc(t.intro||'')+'</textarea></label>'+
     '<p class="hint">收單頁只放「有照片或名稱、而且有售價」的商品，商品改了會自動更新（要有人開著這個網站）。</p>'+
     '<div class="acts"><button type="button" class="btn" data-x>取消</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{segUX(sh);sh.querySelector('#save').onclick=async()=>{
-    const v={open:segVal(sh,'open')==='1',deadline:sh.querySelector('[name=deadline]').value.trim(),closeAt:(()=>{const s=sh.querySelector('[name=closeAt]').value;const ms=s?new Date(s).getTime():0;return isFinite(ms)?ms:0;})(),qrate:num(sh.querySelector('[name=qrate]').value)||0.225,ship:Math.round(num(sh.querySelector('[name=ship]').value)),intro:sh.querySelector('[name=intro]').value.trim()};
+    const v={open:segVal(sh,'open')==='1',deadline:sh.querySelector('[name=deadline]').value.trim(),closeAt:(()=>{const s=sh.querySelector('[name=closeAt]').value;const ms=s?new Date(s).getTime():0;return isFinite(ms)?ms:0;})(),qrate:num(sh.querySelector('[name=qrate]').value)||0.24,ship:Math.round(num(sh.querySelector('[name=ship]').value)),intro:sh.querySelector('[name=intro]').value.trim()};
     if(v.open&&v.closeAt&&v.closeAt<=Date.now()){toast('自動截單時間已經過了，請改時間或清空');return;}delete bumped['c'+t.id];
     try{await T.db.collection('trips').doc(t.id).update(v);T.closeSheet();toast(v.open?'收單頁打開了，正在更新商品…':'已儲存');}catch(e){toast('沒有存到，你可能沒有編輯權限');}};});
 }
