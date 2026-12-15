@@ -3,8 +3,8 @@
 const T=window.TC;if(!T)return;
 const S=T.S,esc=T.esc,num=T.num,fmt=T.fmt,toast=T.toast,head=T.head,segHTML=T.segHTML,segUX=T.segUX,segVal=T.segVal;
 const $=id=>document.getElementById(id);
-const BST=[['new','未私訊'],['msg','已私訊'],['paid','已付款'],['sent','已寄出']];
-const BSN={new:'未私訊',msg:'已私訊',paid:'已付款',sent:'已寄出'};
+const BST=[['new','未私訊'],['msg','已私訊'],['paid','已付清'],['sent','已寄出']];
+const BSN={new:'未私訊',msg:'已私訊',paid:'已付清',sent:'已寄出'};
 const PAIDS={paid:1,sent:1};
 const F={st:''};
 let shopLoaded=false,stockLoaded=false,ordLoaded=false;const waitS={},stamped={},moved={};
@@ -27,6 +27,7 @@ const oCode=o=>{const n=parseInt(String(o.code||'').replace(/^\D+/,''));return i
 const shipOf=t=>t&&num(t.ship)>0?Math.round(num(t.ship)):38;
 const dtl=ms=>{if(!(num(ms)>0))return '';const d=new Date(num(ms)),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());};
 const money=n=>(n<0?'−':'')+'NT$'+fmt(Math.abs(n));
+const DEP=0.7,depOf=g=>Math.ceil(g*DEP/10)*10;
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('已複製，可以貼到私訊'),()=>T.openSheet(head('長按全選後複製')+'<label class="field"><textarea style="min-height:260px">'+esc(t)+'</textarea></label>'));}
 
 function groups(tid){
@@ -38,7 +39,8 @@ function groups(tid){
     const b=(S.bills||[]).find(b=>b.id===bid(tid,x.cust))||{};x.bill=b;x.st=b.status||'new';
     x.lines.sort((a,c)=>oCode(a)-oCode(c)||(a.ts||0)-(c.ts||0));
     x.total=x.lines.reduce((a,o)=>a+effQ(o)*lp(o),0);x.n=x.lines.reduce((a,o)=>a+effQ(o),0);
-    x.paid=PAIDS[x.st]?(b.paid!=null&&b.paid!==''?num(b.paid):x.total):0;
+    x.gross=x.lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0);x.depDue=depOf(x.gross);x.dep=num(b.dep);
+    x.paid=PAIDS[x.st]?(b.paid!=null&&b.paid!==''?num(b.paid):Math.max(x.total,x.dep)):x.dep;x.depOwe=PAIDS[x.st]?0:Math.max(0,x.depDue-x.dep);
     x.refunded=num(b.refunded);x.due=Math.max(0,x.paid-x.total);x.pend=Math.max(0,x.due-x.refunded);
     x.owe=Math.max(0,x.total-x.paid);if(b.contact)x.contact=b.contact;return x;}).sort((a,c)=>a.ts-c.ts);
 }
@@ -50,10 +52,17 @@ function tripsBar(){
 const shopUrl=id=>location.origin+location.pathname.replace(/[^\/]*$/,'')+'shop/?t='+encodeURIComponent(id);
 
 /* ---------- 私訊文字 ---------- */
-function msgText(x,t,lines){
+function depText(x,t,lines,due){
   lines=lines||x.lines;
+  const L=lines.filter(o=>intOf(o.qty)>0).map(o=>(o.code?o.code+' ':'')+(nm(o)||'商品')+(sp(o)?'（'+sp(o)+'）':'')+' ×'+intOf(o.qty)+'　NT$'+fmt(intOf(o.qty)*lp(o)));
+  const g=lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0);due=due==null?depOf(g):due;
+  return x.cust+' 你好～謝謝你在「途中の代購｜'+(t.name||'')+'」喊單 🧳\n\n'+L.join('\n')+'\n\n商品合計 NT$'+fmt(g)+'\n👉 請先匯訂金 70%：NT$'+fmt(due)+'\n匯款帳號：'+(t.bank||'（帳號）')+'\n匯好後傳「帳號後五碼」給我們就可以囉～\n\n回國後會開賣貨便收尾款＋運費 '+shipOf(t)+' 元；沒買到的會退款給你，不用擔心！';
+}
+function msgText(x,t,lines,dep){
+  lines=lines||x.lines;dep=dep==null?num(x.bill&&x.bill.dep):num(dep);
   const L=lines.filter(o=>effQ(o)>0).map(o=>(o.code?o.code+' ':'')+(nm(o)||'商品')+(sp(o)?'（'+sp(o)+'）':'')+' ×'+effQ(o)+'　NT$'+fmt(effQ(o)*lp(o)));
   const tot=lines.reduce((a,o)=>a+effQ(o)*lp(o),0),link=(x.bill&&x.bill.link)||'';
+  if(dep>0)return x.cust+' 你好～你的東西買好囉 🧳\n\n'+L.join('\n')+'\n\n商品合計 NT$'+fmt(tot)+'\n已付訂金 NT$'+fmt(dep)+'\n尾款 NT$'+fmt(Math.max(0,tot-dep))+'\n運費 '+shipOf(t)+' 元在賣貨便結帳時另付\n\n👉 請到這個賣貨便付尾款：\n'+(link||'（賣場連結）')+'\n\n付完就幫你寄出 📦 謝謝你！';
   return x.cust+' 你好～謝謝你在「途中の代購｜'+(t.name||'')+'」喊單 🧳\n\n'+L.join('\n')+'\n\n商品合計 NT$'+fmt(tot)+'\n運費 '+shipOf(t)+' 元在賣貨便結帳時另付\n\n👉 請到這個賣貨便下單付款：\n'+(link||'（賣場連結）')+'\n\n付款完成才算下單成功，買到後會再跟你說，謝謝你！';
 }
 function refundText(x,lines,amt){
@@ -75,14 +84,14 @@ function renderOrders(){
   h+='<div class="fsum"><div>喊單金額<b>NT$'+fmt(sum('total'))+'</b></div><div>已收款<b>NT$'+fmt(sum('paid')-sum('refunded'))+'</b></div><div>待退款<b>NT$'+fmt(sum('pend'))+'</b></div></div>';
   const short=S.items.filter(i=>(i.trip||'')===t.id&&i.got!=null&&i.got!==''&&intOf(i.got)<T.ordQ(i));
   if(short.length)h+='<div class="warnbox"><b>買不夠的商品</b>：'+short.map(i=>esc((i.code?i.code+' ':'')+(i.name||''))+' 要 '+T.ordQ(i)+' 個、買到 '+intOf(i.got)+' 個').join('；')+'。請點客人的訂單，在「缺貨」填誰少拿幾個。</div>';
-  const cnt={'':gs.length,ref:0};BST.forEach(s=>cnt[s[0]]=0);gs.forEach(x=>{cnt[x.st]++;if(x.pend>0)cnt.ref++;});
-  const chips=[['','全部']].concat(BST).concat([['ref','要退款']]);
+  const cnt={'':gs.length,ref:0,dep:0};BST.forEach(s=>cnt[s[0]]=0);gs.forEach(x=>{cnt[x.st]++;if(x.pend>0)cnt.ref++;if(x.depOwe>0)cnt.dep++;});
+  const chips=[['','全部']].concat(BST).concat([['dep','未付訂金'],['ref','要退款']]);
   h+='<div class="lbl">只看</div><div class="chips">'+chips.filter(c=>c[0]===''||cnt[c[0]]||F.st===c[0]).map(c=>'<button type="button" class="chip" data-of="'+c[0]+'" aria-pressed="'+(F.st===c[0])+'">'+esc(c[1])+(cnt[c[0]]?'<small>'+cnt[c[0]]+'</small>':'')+'</button>').join('')+'</div>';
   h+='<div class="tools"><span class="sp"></span>'+(gs.length?'<button type="button" class="btn sm" data-oa="csv">匯出試算表（CSV）</button>':'')+'</div>';
-  const list=gs.filter(x=>!F.st||(F.st==='ref'?x.pend>0:x.st===F.st));
+  const list=gs.filter(x=>!F.st||(F.st==='ref'?x.pend>0:F.st==='dep'?x.depOwe>0:x.st===F.st));
   if(!gs.length)h+='<div class="empty"><b>還沒有人喊單</b>客人在留言、私訊喊單時，按下面的「記一筆喊單」；或打開收單頁讓客人自己喊。</div>';
   else if(!list.length)h+='<div class="empty">這個篩選沒有客人</div>';
-  else h+=list.map(x=>'<div class="oc" role="button" tabindex="0" data-bill="'+esc(x.k)+'"><div class="h"><b>'+esc(x.cust)+'</b><small>'+esc(x.contact||'')+'</small><span class="pill '+x.st+'">'+BSN[x.st]+'</span>'+(x.pend>0?'<span class="pill ref">要退 '+fmt(x.pend)+'</span>':'')+'</div><ul>'+
+  else h+=list.map(x=>'<div class="oc" role="button" tabindex="0" data-bill="'+esc(x.k)+'"><div class="h"><b>'+esc(x.cust)+'</b><small>'+esc(x.contact||'')+'</small><span class="pill '+x.st+'">'+BSN[x.st]+'</span>'+(x.pend>0?'<span class="pill ref">要退 '+fmt(x.pend)+'</span>':'')+(x.depOwe>0?'<span class="pill ref">'+(x.dep>0?'訂金還差 ':'未付訂金 ')+fmt(x.depOwe)+'</span>':(x.dep>0&&!PAIDS[x.st]?'<span class="pill paid">訂金 ✓</span>':''))+'</div><ul>'+
     x.lines.map(o=>'<li'+(intOf(o.out)?' class="out"':'')+'><span class="c">'+esc(o.code||'')+'</span><span class="n">'+esc(nm(o)||'商品')+(sp(o)?'<small>'+esc(sp(o))+'</small>':'')+(intOf(o.out)?'<small>缺 '+intOf(o.out)+'</small>':'')+'</span><span class="p">×'+effQ(o)+'</span></li>').join('')+
     '</ul><div class="f"><span>'+x.n+' 件'+(x.bill.track?'・'+esc(x.bill.track):'')+'</span><b>NT$'+fmt(x.total)+'</b></div></div>').join('');
   ov.innerHTML=h;
@@ -137,28 +146,31 @@ function billSheet(k){
     '<div class="field"><span>喊了什麼（數量改成 0 就是刪掉這件；沒買到的填「缺貨」）</span></div>'+
     x.lines.map(o=>'<div class="ln" data-o="'+esc(o.id)+'"><span class="m"><b>'+esc(o.code||'')+'</b>'+esc(nm(o)||'商品')+(o.optName?'（'+esc(o.optName)+'）':'')+'<small>NT$'+fmt(lp(o))+' / 個'+(o.src==='web'?'・客人自己喊的':'')+'</small></span><label>數量<input name="qty" type="number" inputmode="numeric" min="0" value="'+esc(intOf(o.qty))+'"></label><label>缺貨<input name="out" type="number" inputmode="numeric" min="0" value="'+(intOf(o.out)||'')+'" placeholder="0"></label><label class="spec">規格／色號<input name="spec" value="'+esc(o.spec||'')+'"></label></div>').join('')+
     '<div class="acts" style="margin:4px 0 14px"><button type="button" class="btn sm" id="addLine">＋ 幫他多記一件</button></div>'+
+    '<div class="row"><label class="field"><span>已收訂金（70% 應付 NT$'+fmt(x.depDue)+'）</span><input name="dep" type="number" inputmode="numeric" min="0" value="'+esc(num(b.dep)||'')+'" placeholder="還沒收"></label><label class="field"><span>匯款帳號後五碼</span><input name="last5" inputmode="numeric" maxlength="5" value="'+esc(b.last5||'')+'"></label></div>'+
     '<div class="calc" id="calc"></div>'+
     '<label class="field"><span>賣貨便連結</span><input name="link" value="'+esc(b.link||'')+'" placeholder="開好快速結帳賣場後貼上"></label>'+
     '<div class="field"><span>誰的賣貨便收款</span></div>'+segHTML('who',P().map(p=>[p,p]),b.who||payeeOf(t))+
     '<div class="row"><label class="field"><span>實收金額（空白＝商品合計）</span><input name="paid" type="number" inputmode="numeric" min="0" value="'+esc(b.paid!=null?b.paid:'')+'"></label><label class="field"><span>已退款</span><input name="refunded" type="number" inputmode="numeric" min="0" value="'+esc(num(b.refunded)||'')+'"></label></div>'+
     '<div class="row"><label class="field"><span>出貨日期</span><input name="shipDate" type="date" value="'+esc(b.shipDate||'')+'"></label><label class="field"><span>物流編號</span><input name="track" value="'+esc(b.track||'')+'"></label></div>'+
     '<label class="field"><span>備註</span><input name="note" value="'+esc(b.note||'')+'"></label>'+
-    '<div class="acts" style="flex-wrap:wrap;margin-bottom:10px"><button type="button" class="btn sm" id="cpMsg">複製結單私訊</button><button type="button" class="btn sm" id="cpRef">複製退款私訊</button></div>'+
+    '<div class="acts" style="flex-wrap:wrap;margin-bottom:10px"><button type="button" class="btn sm" id="cpDep">複製訂金私訊</button><button type="button" class="btn sm" id="cpMsg">複製結單私訊</button><button type="button" class="btn sm" id="cpRef">複製退款私訊</button></div>'+
     '<div class="acts"><button type="button" class="btn" id="delAll">刪除這位客人</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{
     segUX(sh);
     const live=()=>{const lines=[...sh.querySelectorAll('.ln')].map(r=>{const o=x.lines.find(l=>l.id===r.dataset.o);const q=intOf(r.querySelector('[name=qty]').value);
         return Object.assign({},o,{qty:q,out:Math.min(q,intOf(r.querySelector('[name=out]').value)),spec:r.querySelector('[name=spec]').value.trim()});});
       const total=lines.reduce((a,o)=>a+effQ(o)*lp(o),0),s=segVal(sh,'st'),pv=sh.querySelector('[name=paid]').value;
-      const paid=PAIDS[s]?(pv!==''?num(pv):total):0,ref=num(sh.querySelector('[name=refunded]').value),due=Math.max(0,paid-total);
-      return {lines,total,paid,ref,due,pend:Math.max(0,due-ref),s};};
+      const gross=lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0),dep=num(sh.querySelector('[name=dep]').value),depDue=depOf(gross);
+      const paid=PAIDS[s]?(pv!==''?num(pv):Math.max(total,dep)):dep,ref=num(sh.querySelector('[name=refunded]').value),due=Math.max(0,paid-total);
+      return {lines,total,paid,ref,due,pend:Math.max(0,due-ref),s,dep,depDue};};
     const upd=()=>{const v=live();
-      sh.querySelector('#calc').innerHTML='<div><span>商品合計</span><b>NT$'+fmt(v.total)+'</b></div>'+(PAIDS[v.s]?'<div><span>實收</span><b>NT$'+fmt(v.paid)+'</b></div>':'<div><span>付款後記得把狀態改成「已付款」</span><span></span></div>')+
+      sh.querySelector('#calc').innerHTML='<div><span>商品合計</span><b>NT$'+fmt(v.total)+'</b></div><div><span>訂金 70%（應付）</span><b>NT$'+fmt(v.depDue)+'</b></div><div><span>已收訂金</span><b>NT$'+fmt(v.dep)+'</b></div>'+(PAIDS[v.s]?'<div><span>實收</span><b>NT$'+fmt(v.paid)+'</b></div>':(v.dep>0&&v.total>v.dep?'<div><span>尾款（賣貨便，運費 '+shipOf(t)+' 另付）</span><b>NT$'+fmt(v.total-v.dep)+'</b></div>':''))+
         (v.due?'<div><span>應退款（缺貨）</span><b>NT$'+fmt(v.due)+'</b></div><div><span>還沒退</span><b>NT$'+fmt(v.pend)+'</b></div>':'');
       sh.querySelector('#cpRef').hidden=!v.lines.some(o=>intOf(o.out)>0);};
     sh.addEventListener('input',upd);sh.addEventListener('click',e=>{if(e.target.closest('[data-seg]'))setTimeout(upd,0);});upd();
     sh.querySelector('#addLine').onclick=()=>{T.closeSheet();quickSheet(x.cust,sh.querySelector('[name=contact]').value.trim());};
-    sh.querySelector('#cpMsg').onclick=()=>{const v=live();copy(msgText(Object.assign({},x,{bill:Object.assign({},b,{link:sh.querySelector('[name=link]').value.trim()})}),t,v.lines));};
+    sh.querySelector('#cpDep').onclick=()=>{const v=live();copy(depText(x,t,v.lines,v.depDue));};
+    sh.querySelector('#cpMsg').onclick=()=>{const v=live();copy(msgText(Object.assign({},x,{bill:Object.assign({},b,{link:sh.querySelector('[name=link]').value.trim()})}),t,v.lines,v.dep));};
     sh.querySelector('#cpRef').onclick=()=>{const v=live();copy(refundText(x,v.lines,v.pend||v.due||v.lines.reduce((a,o)=>a+intOf(o.out)*lp(o),0)));};
     sh.querySelector('#save').onclick=async e=>{
       const v=live();e.target.disabled=true;let bad=0;
@@ -166,8 +178,8 @@ function billSheet(k){
         try{if(o.qty<=0)await T.db.collection('orders').doc(o.id).delete();
           else if(o.qty!==intOf(old.qty)||o.out!==intOf(old.out)||o.spec!==(old.spec||''))await T.db.collection('orders').doc(o.id).update({qty:o.qty,out:o.out,spec:o.spec});}catch(err){bad++;}}
       const pv=sh.querySelector('[name=paid]').value;let shipDate=sh.querySelector('[name=shipDate]').value;if(v.s==='sent'&&!shipDate)shipDate=T.todayISO();
-      const d={trip:t.id,cust:x.cust,contact:sh.querySelector('[name=contact]').value.trim(),status:v.s,link:sh.querySelector('[name=link]').value.trim(),who:segVal(sh,'who'),
-        paid:pv!==''?Math.round(num(pv)):(PAIDS[v.s]?v.total:null),refunded:Math.round(v.ref),shipDate,track:sh.querySelector('[name=track]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),ts:Date.now()};
+      const d={trip:t.id,cust:x.cust,contact:sh.querySelector('[name=contact]').value.trim(),status:v.s,link:sh.querySelector('[name=link]').value.trim(),who:segVal(sh,'who'),dep:Math.round(num(sh.querySelector('[name=dep]').value))||0,last5:sh.querySelector('[name=last5]').value.trim(),
+        paid:pv!==''?Math.round(num(pv)):(PAIDS[v.s]?v.paid:null),refunded:Math.round(v.ref),shipDate,track:sh.querySelector('[name=track]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),ts:Date.now()};
       try{await T.db.collection('bills').doc(bid(t.id,x.cust)).set(d);}catch(err){bad++;}
       T.closeSheet();toast(bad?'有 '+bad+' 個地方沒存到，請再試一次':'已儲存');
     };
@@ -189,19 +201,20 @@ function shopSheet(){
     '<label class="field"><span>自動截單（時間到收單頁自動關閉，空白＝不自動）</span><input name="closeAt" type="datetime-local" value="'+esc(dtl(t.closeAt))+'"></label>'+
     '<div class="row"><label class="field"><span>報價匯率</span><input name="qrate" type="number" step="0.001" inputmode="decimal" value="'+esc(num(t.qrate)>0?t.qrate:0.24)+'"></label><label class="field"><span>賣貨便運費</span><input name="ship" type="number" inputmode="numeric" value="'+shipOf(t)+'"></label></div>'+
     '<p class="hint">售價公式：日幣（含稅）× 報價匯率，進位到十元；每件最低 NT$100（¥400 以下的商品都是 NT$100）。商品裡填「自訂售價」就照自訂的。</p>'+
+    '<label class="field"><span>訂金匯款帳號（只會放進「訂金私訊」，收單頁看不到）</span><input name="bank" value="'+esc(t.bank||'')+'" placeholder="例如 (822) 1234-5678-9012"></label>'+
     '<label class="field"><span>給客人看的說明（可不填）</span><textarea name="intro" placeholder="例如 12/18–12/22 沖繩，會去唐吉訶德、Mont-Bell、寶可夢中心">'+esc(t.intro||'')+'</textarea></label>'+
     '<p class="hint">收單頁只放「有照片或名稱、而且有售價」的商品，商品改了會自動更新（要有人開著這個網站）。</p>'+
     '<div class="acts"><button type="button" class="btn" data-x>取消</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{segUX(sh);sh.querySelector('#save').onclick=async()=>{
-    const v={open:segVal(sh,'open')==='1',deadline:sh.querySelector('[name=deadline]').value.trim(),closeAt:(()=>{const s=sh.querySelector('[name=closeAt]').value;const ms=s?new Date(s).getTime():0;return isFinite(ms)?ms:0;})(),qrate:num(sh.querySelector('[name=qrate]').value)||0.24,ship:Math.round(num(sh.querySelector('[name=ship]').value)),intro:sh.querySelector('[name=intro]').value.trim()};
+    const v={open:segVal(sh,'open')==='1',deadline:sh.querySelector('[name=deadline]').value.trim(),closeAt:(()=>{const s=sh.querySelector('[name=closeAt]').value;const ms=s?new Date(s).getTime():0;return isFinite(ms)?ms:0;})(),qrate:num(sh.querySelector('[name=qrate]').value)||0.24,ship:Math.round(num(sh.querySelector('[name=ship]').value)),intro:sh.querySelector('[name=intro]').value.trim(),bank:sh.querySelector('[name=bank]').value.trim()};
     if(v.open&&v.closeAt&&v.closeAt<=Date.now()){toast('自動截單時間已經過了，請改時間或清空');return;}delete bumped['c'+t.id];
     try{await T.db.collection('trips').doc(t.id).update(v);T.closeSheet();toast(v.open?'收單頁打開了，正在更新商品…':'已儲存');}catch(e){toast('沒有存到，你可能沒有編輯權限');}};});
 }
 
 function exportCsv(){
   const t=tripOf(S.trip);if(!t)return;const gs=groups(t.id);
-  const rows=[['旅遊批次','客人','聯絡方式','喊單時間','商品編號','商品名稱','規格／色號','訂購數量','缺貨數量','單件售價','小計','付款狀態','這位客人實收','這位客人已退款','這位客人待退款','賣貨便收款人','出貨日期','物流編號','來源','備註']];
-  gs.forEach(x=>x.lines.forEach(o=>rows.push([t.name,x.cust,x.contact,o.ts?new Date(o.ts).toLocaleString('zh-TW',{hour12:false}):'',o.code||'',nm(o),sp(o),intOf(o.qty),intOf(o.out),lp(o),effQ(o)*lp(o),BSN[x.st],x.paid,x.refunded,x.pend,x.bill.who||payeeOf(t),x.bill.shipDate||'',x.bill.track||'',o.src==='web'?'客人自己喊':'記單',[o.note,x.bill.note].filter(Boolean).join('／')])));
+  const rows=[['旅遊批次','客人','聯絡方式','喊單時間','商品編號','商品名稱','規格／色號','訂購數量','缺貨數量','單件售價','小計','付款狀態','這位客人實收','這位客人已退款','這位客人待退款','訂金應付','已收訂金','匯款後五碼','賣貨便收款人','出貨日期','物流編號','來源','備註']];
+  gs.forEach(x=>x.lines.forEach(o=>rows.push([t.name,x.cust,x.contact,o.ts?new Date(o.ts).toLocaleString('zh-TW',{hour12:false}):'',o.code||'',nm(o),sp(o),intOf(o.qty),intOf(o.out),lp(o),effQ(o)*lp(o),BSN[x.st],x.paid,x.refunded,x.pend,x.depDue,x.dep,x.bill.last5||'',x.bill.who||payeeOf(t),x.bill.shipDate||'',x.bill.track||'',o.src==='web'?'客人自己喊':'記單',[o.note,x.bill.note].filter(Boolean).join('／')])));
   const s='﻿'+rows.map(r=>r.map(v=>{v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=String(t.name||'訂單').replace(/[\/\\:*?"<>|]/g,'-')+' 訂單.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
@@ -229,7 +242,7 @@ function renderSettle(){
   const c=calc(t);
   $('cnt').textContent=money(c.profit);$('statLbl').textContent='這趟利潤';
   const kv=(a,b,v,cls)=>'<div'+(cls?' class="'+cls+'"':'')+'><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><b'+(v<0?' class="neg"':'')+'>'+money(v)+'</b></div>';
-  let h='<div class="kv">'+kv('商品營收','客人已付款的錢，扣掉退款（含還沒退的）',c.rev)+kv('商品成本','買到的數量 × 日幣 × 買的那天匯率',-c.goods)+kv('其他費用','包材、平台費…（下面的清單）',-c.other)+kv('利潤','',c.profit,'big')+'</div>';
+  let h='<div class="kv">'+kv('商品營收','客人已付的錢（含訂金），扣掉退款（含還沒退的）',c.rev)+kv('商品成本','買到的數量 × 日幣 × 買的那天匯率',-c.goods)+kv('其他費用','包材、平台費…（下面的清單）',-c.other)+kv('利潤','',c.profit,'big')+'</div>';
   const notes=[];
   if(c.owe>0)notes.push('還有 <b>NT$'+fmt(c.owe)+'</b> 沒收到（還沒付款的客人），收到後利潤會變多。');
   if(c.pend>0)notes.push('還要退客人 <b>NT$'+fmt(c.pend)+'</b>，退完記得在客人的訂單填「已退款」。');
@@ -243,7 +256,7 @@ function renderSettle(){
   const xf=Math.round(c.xfer);
   h+='<div class="res">'+(c.other2?(xf>0?esc(c.payee)+' 要轉 <b>NT$'+fmt(xf)+'</b> 給 '+esc(c.other2):xf<0?esc(c.other2)+' 要轉 <b>NT$'+fmt(-xf)+'</b> 給 '+esc(c.payee):'兩個人之間不用轉帳'):'')+
     (c.toFund?'<br>'+esc(c.payee)+' 存 <b>NT$'+fmt(c.toFund)+'</b> 進公積金（記得到「公積金」記一筆）':'')+
-    '<small>客人的錢都進 '+esc(c.payee)+' 的賣貨便；照目前「已付款」的客人計算，還沒收完前數字會變。</small></div>';
+    '<small>客人的錢都進 '+esc(c.payee)+' 的賣貨便；照目前已收到的錢（含訂金）計算，還沒收完前數字會變。</small></div>';
   h+='<div class="h3"><span>其他費用</span><button type="button" class="btn sm" data-oa="cost">＋ 記一筆費用</button></div>';
   h+=c.cs.length?c.cs.map(x=>{const dd=String(x.date||'');return '<button type="button" class="frow" data-cost="'+esc(x.id)+'"><span class="d">'+esc(dd.slice(8,10)||'–')+'<small>'+esc(dd.slice(5,7)?Number(dd.slice(5,7))+'月':'')+'</small></span><span class="m">'+esc(x.what||'費用')+'<small>'+esc(x.who?x.who+' 付的':'')+'</small></span><span class="a neg">−'+fmt(num(x.amount))+'</span></button>';}).join(''):'<p class="hint" style="margin:8px 2px">包材、賣貨便手續費、額外行李費…一筆記一行，誰付的就記誰。</p>';
   const rows=S.trips.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(tr=>({tr,k:calc(tr)}));
@@ -251,7 +264,7 @@ function renderSettle(){
   h+='<div class="h3"><span>所有旅行合計</span></div><div class="tblw"><table class="st-t"><thead><tr><th>旅行</th><th>營收</th><th>成本＋費用</th><th>利潤</th><th>沒賣掉</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><td>'+esc(r.tr.name||'')+(r.tr.buyer?'<br><small style="color:var(--mute)">'+esc(r.tr.buyer)+' 代購</small>':'')+'</td><td>'+fmt(r.k.rev)+'</td><td>'+fmt(r.k.goods+r.k.other)+'</td><td'+(r.k.profit<0?' class="neg"':'')+'>'+(r.k.profit<0?'−':'')+fmt(Math.abs(r.k.profit))+'</td><td>'+r.k.unsold+'</td></tr>').join('')+
     '<tr class="tot"><td>合計</td><td>'+fmt(tot.rev)+'</td><td>'+fmt(tot.cost)+'</td><td'+(tot.profit<0?' class="neg"':'')+'>'+(tot.profit<0?'−':'')+fmt(Math.abs(tot.profit))+'</td><td>'+tot.unsold+'</td></tr></tbody></table></div>'+
-    '<p class="hint" style="margin:6px 2px 0">金額是台幣。營收只算已付款的客人'+(tot.owe?'，各趟還有 NT$'+fmt(tot.owe)+' 沒收到':'')+'。</p>';
+    '<p class="hint" style="margin:6px 2px 0">金額是台幣。營收算已收到的錢（含訂金）'+(tot.owe?'，各趟還有 NT$'+fmt(tot.owe)+' 沒收到':'')+'。</p>';
   ov.innerHTML=h;
 }
 function splitSheet(){
