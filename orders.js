@@ -40,7 +40,7 @@ function groups(tid){
     x.lines.sort((a,c)=>oCode(a)-oCode(c)||(a.ts||0)-(c.ts||0));
     x.total=x.lines.reduce((a,o)=>a+effQ(o)*lp(o),0);x.n=x.lines.reduce((a,o)=>a+effQ(o),0);
     x.gross=x.lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0);x.depDue=depOf(x.gross);x.dep=num(b.dep);
-    x.paid=PAIDS[x.st]?(b.paid!=null&&b.paid!==''?num(b.paid):Math.max(x.total,x.dep)):x.dep;x.depOwe=PAIDS[x.st]?0:Math.max(0,x.depDue-x.dep);
+    x.paid=PAIDS[x.st]?(b.paid!=null&&b.paid!==''?num(b.paid):Math.max(x.total,x.dep)):x.dep;x.depOwe=PAIDS[x.st]||(x.dep>0&&x.depDue-x.dep<10)?0:Math.max(0,x.depDue-x.dep);
     x.refunded=num(b.refunded);x.due=Math.max(0,x.paid-x.total);x.pend=Math.max(0,x.due-x.refunded);
     x.owe=Math.max(0,x.total-x.paid);if(b.contact)x.contact=b.contact;return x;}).sort((a,c)=>a.ts-c.ts);
 }
