@@ -53,6 +53,7 @@ a.lnbtn span{font:700 14px "DM Sans",sans-serif;opacity:.85}
 .it.on{outline:3px solid var(--moss);outline-offset:-3px}
 .it .ph{aspect-ratio:1;background:#EAE2D0;display:grid;place-items:center;overflow:hidden}
 .it img{width:100%;height:100%;object-fit:cover;display:block}
+.it .ph{position:relative}.it .ph>img{position:absolute;inset:0;object-fit:contain}
 .it .ph span{font:700 22px "DM Sans",sans-serif;color:var(--orangeInk)}
 .it .cap{padding:8px 10px 2px;flex:1}
 .it .nm{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -74,6 +75,7 @@ a.lnbtn span{font:700 14px "DM Sans",sans-serif;opacity:.85}
 .sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
 @media(min-width:700px){.bg{align-items:center}.sheet{border-radius:22px}}
 .sheet h2{margin:0 0 12px;font-size:21px}
+.sheet .sx{position:sticky;top:0;float:right;z-index:3;width:40px;height:40px;margin:-6px -6px 0 8px;border-radius:50%;border:0;background:#EAE2D0;color:var(--ink);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px -4px rgba(47,58,43,.5)}
 .field{display:block;margin-bottom:12px}
 .field>span{display:block;font-size:13px;color:#66705F;margin-bottom:4px}
 .field input,.field textarea{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border-radius:12px;border:1.5px solid #D9CFBB;background:#fff}
@@ -199,7 +201,7 @@ function render(){
   const mine=lsGet(LS+'-mine')||[];
   let h='<div class="info">'+(shop.open?'':'<p><b>這趟已經截單了</b>，謝謝大家！下一趟見～</p>')+(shop.intro?'<p>'+esc(shop.intro).replace(/\n/g,'<br>')+'</p>':'')+
     '<ul>'+(shop.deadline?'<li>截單：<b>'+esc(shop.deadline)+'</b></li>':'')+
-    '<li>喊完單記得<b>加 LINE 我們</b> 💬 我們會傳訂單金額＋賣貨便連結給你～</li><li>喊完單請先匯 <b>70% 訂金</b>，我們收到後才會幫你買 ✈️</li><li>回國後再用賣貨便付尾款＋運費 '+fmt(shop.ship||38)+' 元；沒買到的會退款給你～</li><li>7-11 取貨，賣貨便運費 '+fmt(shop.ship||38)+' 元（買家自行負擔）</li><li>喊了就算購買，拜託不要跑單 🥲</li><li>現場沒貨的話會全額退款，不用擔心！</li></ul></div>';
+    '<li>喊完單記得<b>加 LINE 我們</b> 💬 我們會傳訂單金額＋匯款資訊給你～</li><li>喊完單請先匯 <b>70% 訂金</b>，我們收到後才會幫你買 ✈️</li><li>回國後再用賣貨便付尾款＋運費 '+fmt(shop.ship||38)+' 元；沒買到的會退款給你～</li><li>7-11 取貨，賣貨便運費 '+fmt(shop.ship||38)+' 元（買家自行負擔）</li><li>喊了就算購買，拜託不要跑單 🥲</li><li>現場沒貨的話會全額退款，不用擔心！</li></ul></div>';
   if(mine.length)h+='<div class="mine">你在這支手機喊過：'+mine.map(esc).join('；')+'</div>';
   h+=items().length?'<div class="grid">'+items().map(card).join('')+'</div>':'<p class="empty">商品整理中，晚一點再來看看！</p>';
   $('app').innerHTML=h;loadImgs();bar();if(optRedraw)optRedraw();
@@ -273,7 +275,7 @@ document.addEventListener('click',e=>{
   const el=b.closest('.it');el.outerHTML=card(itemOf(id));loadImgs();bar();
 });
 function closeSheet(){$('root').innerHTML='';optRedraw=null;}
-function openSheet(html,bind){optRedraw=null;$('root').innerHTML='<div class="bg"><div class="sheet" role="dialog" aria-modal="true">'+html+'</div></div>';const bg=$('root').firstChild;
+function openSheet(html,bind){optRedraw=null;$('root').innerHTML='<div class="bg"><div class="sheet" role="dialog" aria-modal="true"><button type="button" class="sx" data-x aria-label="關閉">✕</button>'+html+'</div></div>';const bg=$('root').firstChild;
   bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]')){closeSheet();render();}});bind&&bind(bg.firstChild);}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(shop)render();}});
 /* 選顏色：點顏色看照片，按＋選數量 */
@@ -325,7 +327,7 @@ function openOrder(msg,keep){
       if(done.length){const mine=(lsGet(LS+'-mine')||[]).concat(done);lsSet(LS+'-mine',mine);}
       if(late.length&&!done.length){render();openOrder(late.join('\n'),{cust,note,spec:specs});return;}
       if(fail&&!done.length){e.target.disabled=false;e.target.textContent='送出喊單';err.textContent='沒有送出去，可能已經截單了。請重新整理看看，或直接私訊我們。';return;}
-      openSheet('<div class="ok"><div class="duo" aria-hidden="true"><img alt="" src="'+AVW[0]+'"><img alt="" src="'+AVW[1]+'"></div><h2>收到你的喊單囉</h2><p>最後一步！<b>加入官方 LINE</b>，傳「'+esc(cust)+' 已喊單」給我們 💬<br>我們會回你金額＋賣貨便連結，24 小時內付款就完成囉 🫶🏻</p>'+LINEBTN+(fail?'<p class="hint" style="color:var(--orangeInk)">有 '+fail+' 件沒送出去，請再喊一次或私訊我們。</p>':'')+(late.length?'<p class="hint" style="color:var(--orangeInk)">'+late.map(esc).join('<br>')+'</p>':'')+'</div>');
+      openSheet('<div class="ok"><div class="duo" aria-hidden="true"><img alt="" src="'+AVW[0]+'"><img alt="" src="'+AVW[1]+'"></div><h2>收到你的喊單囉</h2><p>最後一步！<b>加入官方 LINE</b>，傳「'+esc(cust)+' 已喊單」給我們 💬<br>我們會回你訂金金額＋匯款資訊，匯好傳後五碼就完成囉 🫶🏻</p>'+LINEBTN+(fail?'<p class="hint" style="color:var(--orangeInk)">有 '+fail+' 件沒送出去，請再喊一次或私訊我們。</p>':'')+(late.length?'<p class="hint" style="color:var(--orangeInk)">'+late.map(esc).join('<br>')+'</p>':'')+'</div>');
       render();
     };
   });
