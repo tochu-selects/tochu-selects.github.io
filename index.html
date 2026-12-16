@@ -651,7 +651,7 @@ $('copyBtn').onclick=()=>{
 };
 
 /* 自動更新：網站有新版時，開著的分頁自己重新整理（沒在填資料時才做） */
-const APPV='15';setInterval(async()=>{try{const h=await fetch('/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/const APPV='(\d+)'/);if(!m||m[1]===APPV)return;const a=document.activeElement,busy=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||!!(document.getElementById('sheetRoot')||{}).innerHTML;if(document.hidden||!busy)location.reload();}catch(e){}},60000);
+const APPV='16';setInterval(async()=>{try{const h=await fetch('/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/const APPV='(\d+)'/);if(!m||m[1]===APPV)return;const a=document.activeElement,busy=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||!!(document.getElementById('sheetRoot')||{}).innerHTML;if(document.hidden||!busy)location.reload();}catch(e){}},60000);
 window.TC={S,esc,num,fmt,toast,openSheet,closeSheet,head,segHTML,segUX,segVal,tripOpts,imgTag,codeN,stOf,todayISO,priceOf,ordQ,ordQO,needOf,me,setStatus,render:()=>render(),people:()=>PEOPLE,fileCache:()=>fileCache,get db(){return db;}};
 /* ---------- connect ---------- */
 render();
@@ -761,7 +761,7 @@ if(window.__DEMO||location.hash==='#demo'){gate('');startDemo();}
 else setTimeout(()=>{if(!window.FB&&!$('gate').hidden&&$('gateMsg').textContent==='連線中…')$('gateMsg').textContent='連不上登入服務，請確認網路後重新整理。';},12000);
 }
 </script>
-<script src="orders.js?v=15"></script>
+<script src="orders.js?v=16"></script>
 <script>
 /* one-time import from the old Claude version: open the site with #import */
 (function(){
