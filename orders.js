@@ -39,8 +39,8 @@ function groups(tid){
     const b=(S.bills||[]).find(b=>b.id===bid(tid,x.cust))||{};x.bill=b;x.st=b.status||'new';
     x.lines.sort((a,c)=>oCode(a)-oCode(c)||(a.ts||0)-(c.ts||0));
     x.total=x.lines.reduce((a,o)=>a+effQ(o)*lp(o),0);x.n=x.lines.reduce((a,o)=>a+effQ(o),0);
-    x.gross=x.lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0);x.depDue=depOf(x.gross);x.dep=num(b.dep);
-    x.paid=PAIDS[x.st]?(b.paid!=null&&b.paid!==''?num(b.paid):Math.max(x.total,x.dep)):x.dep;x.depOwe=PAIDS[x.st]||(x.dep>0&&x.depDue-x.dep<10)?0:Math.max(0,x.depDue-x.dep);
+    x.gross=x.lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0);x.depDue=num(b.depDue)>0?num(b.depDue):depOf(x.gross);x.dep=num(b.dep);
+    x.paid=PAIDS[x.st]?(b.paid!=null&&b.paid!==''?num(b.paid):Math.max(x.total,x.dep)):x.dep;x.depOwe=PAIDS[x.st]?0:Math.max(0,x.depDue-x.dep);
     x.refunded=num(b.refunded);x.due=Math.max(0,x.paid-x.total);x.pend=Math.max(0,x.due-x.refunded);
     x.owe=Math.max(0,x.total-x.paid);if(b.contact)x.contact=b.contact;return x;}).sort((a,c)=>a.ts-c.ts);
 }
@@ -160,7 +160,7 @@ function billSheet(k){
     const live=()=>{const lines=[...sh.querySelectorAll('.ln')].map(r=>{const o=x.lines.find(l=>l.id===r.dataset.o);const q=intOf(r.querySelector('[name=qty]').value);
         return Object.assign({},o,{qty:q,out:Math.min(q,intOf(r.querySelector('[name=out]').value)),spec:r.querySelector('[name=spec]').value.trim()});});
       const total=lines.reduce((a,o)=>a+effQ(o)*lp(o),0),s=segVal(sh,'st'),pv=sh.querySelector('[name=paid]').value;
-      const gross=lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0),dep=num(sh.querySelector('[name=dep]').value),depDue=depOf(gross);
+      const gross=lines.reduce((a,o)=>a+intOf(o.qty)*lp(o),0),dep=num(sh.querySelector('[name=dep]').value),depDue=num(b.depDue)>0?num(b.depDue):depOf(gross);
       const paid=PAIDS[s]?(pv!==''?num(pv):Math.max(total,dep)):dep,ref=num(sh.querySelector('[name=refunded]').value),due=Math.max(0,paid-total);
       return {lines,total,paid,ref,due,pend:Math.max(0,due-ref),s,dep,depDue};};
     const upd=()=>{const v=live();
@@ -178,7 +178,7 @@ function billSheet(k){
         try{if(o.qty<=0)await T.db.collection('orders').doc(o.id).delete();
           else if(o.qty!==intOf(old.qty)||o.out!==intOf(old.out)||o.spec!==(old.spec||''))await T.db.collection('orders').doc(o.id).update({qty:o.qty,out:o.out,spec:o.spec});}catch(err){bad++;}}
       const pv=sh.querySelector('[name=paid]').value;let shipDate=sh.querySelector('[name=shipDate]').value;if(v.s==='sent'&&!shipDate)shipDate=T.todayISO();
-      const d={trip:t.id,cust:x.cust,contact:sh.querySelector('[name=contact]').value.trim(),status:v.s,link:sh.querySelector('[name=link]').value.trim(),who:segVal(sh,'who'),dep:Math.round(num(sh.querySelector('[name=dep]').value))||0,last5:sh.querySelector('[name=last5]').value.trim(),
+      const d={trip:t.id,cust:x.cust,contact:sh.querySelector('[name=contact]').value.trim(),status:v.s,link:sh.querySelector('[name=link]').value.trim(),who:segVal(sh,'who'),dep:Math.round(num(sh.querySelector('[name=dep]').value))||0,last5:sh.querySelector('[name=last5]').value.trim(),depDue:num(b.depDue)||0,
         paid:pv!==''?Math.round(num(pv)):(PAIDS[v.s]?v.paid:null),refunded:Math.round(v.ref),shipDate,track:sh.querySelector('[name=track]').value.trim(),note:sh.querySelector('[name=note]').value.trim(),ts:Date.now()};
       try{await T.db.collection('bills').doc(bid(t.id,x.cust)).set(d);}catch(err){bad++;}
       T.closeSheet();toast(bad?'有 '+bad+' 個地方沒存到，請再試一次':'已儲存');
