@@ -236,13 +236,21 @@ function calc(t){
   const xfer=other2?(share[other2]||0)+adv[other2].goods+adv[other2].other:0;
   return {gs,goods,miss,unsold,rev,ordered,pend,owe,cs,other,profit,toFund,dist,share,adv,payee,other2,xfer,buyer,helper,fp,hp};
 }
+function expect(t,c){
+  let rev=0,cost=0;const miss=new Set();
+  c.gs.forEach(x=>x.lines.forEach(o=>{const q=effQ(o);if(!q)return;rev+=q*lp(o);const i=itemOf(o.item);const y=i?num(i.yen):0,r=i&&num(i.rate)>0?num(i.rate):num(t.rate);if(y>0&&r>0)cost+=q*y*r;else miss.add(o.code||nm(o)||'商品');}));
+  const n=c.gs.filter(x=>x.total>0).length,pack=t.pack!=null&&t.pack!==''?num(t.pack):10,packT=n*pack;cost=Math.round(cost);
+  return {rev,cost,n,pack,packT,miss:[...miss],profit:rev-cost-packT-c.other};
+}
 function renderSettle(){
   tripsBar();const ov=$('ordView'),t=tripOf(S.trip);
   if(!t){$('cnt').textContent=0;$('statLbl').textContent='這趟利潤';ov.innerHTML='<div class="empty"><b>還沒有旅行</b></div>';return;}
   const c=calc(t);
   $('cnt').textContent=money(c.profit);$('statLbl').textContent='這趟利潤';
   const kv=(a,b,v,cls)=>'<div'+(cls?' class="'+cls+'"':'')+'><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><b'+(v<0?' class="neg"':'')+'>'+money(v)+'</b></div>';
-  let h='<div class="kv">'+kv('商品營收','客人已付的錢（含訂金），扣掉退款（含還沒退的）',c.rev)+kv('商品成本','買到的數量 × 日幣 × 買的那天匯率',-c.goods)+kv('其他費用','包材、平台費…（下面的清單）',-c.other)+kv('利潤','',c.profit,'big')+'</div>';
+  const ex=expect(t,c);
+  let h='<div class="h3" style="margin-top:14px"><span>預計賺多少</span><button type="button" class="btn sm" data-oa="split">改包材費</button></div><div class="kv">'+kv('預計營收','客人喊的金額（扣掉缺貨）',ex.rev)+kv('預計商品成本','喊的數量 × 日幣 × 匯率',-ex.cost)+kv('包材',ex.n+' 位客人 × NT$'+fmt(ex.pack),-ex.packT)+(c.other?kv('其他費用','下面的清單',-c.other):'')+kv('預計賺','',ex.profit,'big')+'</div>'+(ex.miss.length?'<div class="infobox">⚠️ <b>'+ex.miss.map(esc).join('、')+'</b> 沒填日幣，成本沒算進去，預計賺會偏多。到代購清單補上日幣就會變準。</div>':'')+
+    '<div class="h3"><span>目前實際</span></div><div class="kv">'+kv('商品營收','客人已付的錢（含訂金），扣掉退款（含還沒退的）',c.rev)+kv('商品成本','買到的數量 × 日幣 × 買的那天匯率',-c.goods)+kv('其他費用','包材、平台費…（下面的清單）',-c.other)+kv('利潤','',c.profit,'big')+'</div>';
   const notes=[];
   if(c.owe>0)notes.push('還有 <b>NT$'+fmt(c.owe)+'</b> 沒收到（還沒付款的客人），收到後利潤會變多。');
   if(c.pend>0)notes.push('還要退客人 <b>NT$'+fmt(c.pend)+'</b>，退完記得在客人的訂單填「已退款」。');
@@ -272,10 +280,11 @@ function splitSheet(){
   T.openSheet(head('這趟怎麼分')+
     '<p class="hint" style="margin:0 0 12px">預設：誰去代購，這趟利潤全拿。出發前有請對方幫忙（客服、統整訂單、包貨），就填講好的協助比例。這趟負責代購的是 <b>'+esc(buyer)+'</b>（在「代購清單」的「編輯這趟」改）。</p>'+
     '<div class="row"><label class="field"><span>協助比例（%）</span><input name="help" type="number" inputmode="numeric" min="0" max="100" value="'+esc(num(t.help)||0)+'"></label><label class="field"><span>公積金比例（%）</span><input name="fundPct" type="number" inputmode="numeric" min="0" max="100" value="'+esc(num(t.fundPct)||0)+'"></label></div>'+
+    '<label class="field"><span>包材費（每位客人，台幣）</span><input name="pack" type="number" inputmode="numeric" min="0" value="'+esc(t.pack!=null&&t.pack!==''?num(t.pack):10)+'"></label>'+
     '<div class="field"><span>客人的錢進誰的賣貨便</span></div>'+segHTML('payee',ppl.map(p=>[p,p]),t.payee||buyer)+
     '<div class="acts"><button type="button" class="btn" data-x>取消</button><span class="sp"></span><button type="button" class="btn pri" id="save">儲存</button></div>',
   sh=>{segUX(sh);sh.querySelector('#save').onclick=async()=>{
-    const v={help:Math.min(100,Math.max(0,num(sh.querySelector('[name=help]').value))),fundPct:Math.min(100,Math.max(0,num(sh.querySelector('[name=fundPct]').value))),payee:segVal(sh,'payee')};
+    const v={help:Math.min(100,Math.max(0,num(sh.querySelector('[name=help]').value))),fundPct:Math.min(100,Math.max(0,num(sh.querySelector('[name=fundPct]').value))),payee:segVal(sh,'payee'),pack:Math.max(0,Math.round(num(sh.querySelector('[name=pack]').value)))};
     try{await T.db.collection('trips').doc(t.id).update(v);T.closeSheet();toast('已儲存');}catch(e){toast('沒有存到');}};});
 }
 function costSheet(id){
